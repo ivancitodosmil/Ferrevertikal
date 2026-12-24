@@ -9,7 +9,8 @@ export { gsap, ScrollTrigger }
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Revela los hijos `[data-reveal]` del contenedor al entrar en pantalla. */
+/** Desliza los hijos `[data-reveal]` del contenedor al entrar en pantalla.
+ *  Nunca se ocultan: si la animación no llega a correr, el contenido se ve igual. */
 export function useReveal(deps = []) {
   const ref = useRef(null)
   useLayoutEffect(() => {
@@ -18,10 +19,10 @@ export function useReveal(deps = []) {
     const items = ref.current.querySelectorAll('[data-reveal]:not([data-revealed])')
     if (!items.length) return
     const ctx = gsap.context(() => {
-      gsap.set(items, { y: 24, autoAlpha: 0 })
+      gsap.set(items, { y: 28 })
       ScrollTrigger.batch(items, {
         start: 'top 96%',
-        onEnter: (batch) => gsap.to(batch, { onStart: () => batch.forEach((el) => { el.dataset.revealed = '' }), y: 0, autoAlpha: 1, duration: 0.5, stagger: 0.04, ease: 'power3.out', overwrite: true }),
+        onEnter: (batch) => gsap.to(batch, { onStart: () => batch.forEach((el) => { el.dataset.revealed = '' }), y: 0, duration: 0.5, stagger: 0.04, ease: 'power3.out', overwrite: true }),
         once: true,
       })
     }, ref)

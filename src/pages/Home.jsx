@@ -127,6 +127,12 @@ function CategoryStrip({ cats }) {
   )
 }
 
+/* Foto de portada de cada categoría; si se crea una nueva desde el panel, se usa su icono */
+const CAT_IMG = {
+  cemento: 'saco-cemento', hierro: 'varilla', herramientas: 'taladro', 'materiales-para-obra': 'ladrillo', pinturas: 'galon-pintura-azul',
+  electricos: 'foco', 'plomeria-sanitarios': 'grifo-lavamanos', cubiertas: 'teja', tornilleria: 'tornillo-hex', cerrajeria: 'candado-dorado',
+  adhesivos: 'cartucho-silicon', seguridad: 'casco-amarillo', 'jardin-hogar': 'manguera-verde',
+}
 function Categories({ cats, counts }) {
   const ref = useReveal([cats])
   return (
@@ -139,7 +145,9 @@ function Categories({ cats, counts }) {
         <div className="cats">
           {(cats || []).map((c) => (
             <Link key={c.id} to={`/catalogo/${c.slug}`} className="cat" data-reveal>
-              <Icon name={c.icon || 'materiales'} size={36} />
+              {CAT_IMG[c.slug]
+                ? <img className="cat__img" src={`/images/productos/${CAT_IMG[c.slug]}.webp`} alt="" width="880" height="660" loading="lazy" decoding="async" />
+                : <Icon name={c.icon || 'materiales'} size={36} />}
               <strong>{c.name}</strong>
               <small>{c.description}</small>
               {counts?.[c.slug] > 0 && <span className="cat__n num">{counts[c.slug].toLocaleString('es-EC')} producto{counts[c.slug] === 1 ? '' : 's'}</span>}
@@ -210,9 +218,9 @@ function Bodega() {
     if (reduced()) return
     const ctx = gsap.context(() => {
       const tiles = gsap.utils.toArray('.foto')
-      gsap.set('.titulo [data-reveal]', { y: 30, autoAlpha: 0 })
-      gsap.to('.titulo [data-reveal]', { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: ref.current, start: 'top 80%', once: true } })
-      gsap.fromTo(tiles, { clipPath: 'inset(100% 0 0 0 round 12px)' }, { clipPath: 'inset(0% 0 0 0 round 12px)', duration: 1.1, ease: 'power4.out', stagger: 0.09, scrollTrigger: { trigger: '.bodega', start: 'top 82%', once: true } })
+      gsap.set('.titulo [data-reveal]', { y: 30 })
+      gsap.to('.titulo [data-reveal]', { y: 0, duration: 0.8, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: ref.current, start: 'top 80%', once: true } })
+      gsap.fromTo(tiles, { clipPath: 'inset(22% 0 0 0 round 12px)' }, { clipPath: 'inset(0% 0 0 0 round 12px)', duration: 1.1, ease: 'power4.out', stagger: 0.09, scrollTrigger: { trigger: '.bodega', start: 'top 82%', once: true } })
       gsap.fromTo('.foto img', { scale: 1.3 }, { scale: 1, duration: 1.4, ease: 'power3.out', stagger: 0.09, clearProps: 'transform', scrollTrigger: { trigger: '.bodega', start: 'top 82%', once: true } })
       const k = window.innerWidth < 760 ? 0.4 : 1 // en celular el parallax es más suave para que las piezas no se monten
       tiles.forEach((t) => {
@@ -252,8 +260,8 @@ function Delivery({ note, contact }) {
       const sec = ref.current
       gsap.fromTo('.entrega__truck', { x: -90 }, { x: () => sec.clientWidth - 10, ease: 'none', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'bottom 15%', scrub: 0.8, invalidateOnRefresh: true } })
       const items = sec.querySelectorAll('.entrega__txt > *')
-      gsap.set(items, { y: 34, autoAlpha: 0 })
-      gsap.to(items, { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.12, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 70%', once: true } })
+      gsap.set(items, { y: 34 })
+      gsap.to(items, { y: 0, duration: 0.9, stagger: 0.12, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 70%', once: true } })
     }, ref)
     return () => ctx.revert()
   }, [])
@@ -287,7 +295,7 @@ function PromoTeaser({ n, promo }) {
     const ctx = gsap.context(() => {
       gsap.fromTo('.promo__big', { xPercent: -10, autoAlpha: 0.4 }, { xPercent: 4, autoAlpha: 1, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: true } })
       gsap.to('.promo__sello', { rotate: 360, duration: 16, ease: 'none', repeat: -1 })
-      gsap.fromTo('.promo__txt > *', { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: ref.current, start: 'top 72%', once: true } })
+      gsap.fromTo('.promo__txt > *', { y: 30 }, { y: 0, duration: 0.8, stagger: 0.1, ease: 'power3.out', scrollTrigger: { trigger: ref.current, start: 'top 72%', once: true } })
     }, ref)
     return () => ctx.revert()
   }, [])
