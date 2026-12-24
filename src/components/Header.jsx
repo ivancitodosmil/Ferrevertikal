@@ -45,7 +45,6 @@ export default function Header() {
           </button>
         </div>
         <div className="drawer" hidden={!open}>
-          <SearchBox id="buscar-drawer" onDone={() => setOpen(false)} />
           {links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}>{label}</NavLink>)}
           <NavLink to="/carrito" onClick={() => setOpen(false)}>Carrito {count > 0 && `(${count})`}</NavLink>
         </div>

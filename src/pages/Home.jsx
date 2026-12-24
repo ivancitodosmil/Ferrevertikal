@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gsap, ScrollTrigger, useReveal, useParallax, useCounters } from '../hooks/useGsap'
 import { useAsync } from '../hooks/useAsync'
-import { listCategories, listProducts, listActivePromotions } from '../services/catalog'
+import { listCategories, searchProducts, getCatalogCounts, listActivePromotions } from '../services/catalog'
 import { useSettings } from '../components/Layout'
 import ProductCard from '../components/ProductCard'
 import SearchBox from '../components/SearchBox'
@@ -15,16 +15,16 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 export default function Home() {
   const { home = {}, contact = {} } = useSettings()
   const cats = useAsync(listCategories, [])
-  const featured = useAsync(() => listProducts({ featured: true, limit: 4 }), [])
-  const all = useAsync(() => listProducts(), [])
+  const featured = useAsync(async () => (await searchProducts({ featured: true, limit: 8 })).rows, [])
+  const counts = useAsync(getCatalogCounts, [])
   const promos = useAsync(listActivePromotions, [])
-  const nPromo = (all.data || []).filter((p) => p.discount_pct > 0).length
+  const nPromo = useAsync(async () => (await searchProducts({ promo: true, limit: 1 })).total, []).data || 0
 
   return (
     <>
-      <Hero home={home} />
+      <Hero home={home} nCats={cats.data?.length} nProds={counts.data?.total} />
       <CategoryStrip cats={cats.data} />
-      <Categories cats={cats.data} />
+      <Categories cats={cats.data} counts={counts.data?.categories} />
       <Featured products={featured.data} />
       <Marcas />
       <Bodega />
@@ -41,7 +41,10 @@ const SLIDES = [
   { src: '/images/bodega-hierro.jpg', cap: 'Hierro Adelca en stock' },
 ]
 
-function Hero({ home }) {
+/** 3 001 → 3000: cifra redonda para mostrar "3 000+". Nunca baja de los 500 productos que hay en bodega. */
+const redondo = (n) => Math.max(500, Math.floor((n || 0) / 100) * 100)
+
+function Hero({ home, nCats = 8, nProds }) {
   const ref = useRef(null)
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(() => reduced())
@@ -73,7 +76,7 @@ function Hero({ home }) {
     }, ref)
     return () => ctx.revert()
   }, [])
-  const facts = useCounters()
+  const facts = useCounters([nCats, nProds])
   return (
     <section className="hero" ref={ref}>
       <div className="hero__img">
@@ -92,8 +95,8 @@ function Hero({ home }) {
           <Link to="/catalogo" className="link link--claro">Ver todo el catálogo</Link>
         </div>
         <div className="hero__facts" ref={facts}>
-          <div><strong className="num" data-count="8">8</strong><span>categorías de productos</span></div>
-          <div><strong className="num" data-count="500" data-suffix="+">500+</strong><span>productos en stock</span></div>
+          <div><strong className="num" data-count={nCats}>{nCats}</strong><span>categorías de productos</span></div>
+          <div><strong className="num" data-count={redondo(nProds)} data-suffix="+">{redondo(nProds).toLocaleString('es-EC')}+</strong><span>productos en stock</span></div>
           <div><strong className="num" data-count="24" data-suffix=" h">24 h</strong><span>entrega en obra</span></div>
         </div>
       </div>
@@ -124,14 +127,14 @@ function CategoryStrip({ cats }) {
   )
 }
 
-function Categories({ cats }) {
+function Categories({ cats, counts }) {
   const ref = useReveal([cats])
   return (
     <section className="section" ref={ref}>
       <div className="wrap">
         <div className="titulo">
           <div className="titulo__row" data-reveal><h2>Busca por categoría</h2><Link to="/catalogo" className="link">Ver todo el catálogo</Link></div>
-          <p className="titulo__lead" data-reveal>Ocho secciones, igual que en la bodega. Entra a la que necesitas y agrega productos al carrito.</p>
+          <p className="titulo__lead" data-reveal>Las mismas secciones de la bodega. Entra a la que necesitas y agrega productos al carrito.</p>
         </div>
         <div className="cats">
           {(cats || []).map((c) => (
@@ -139,6 +142,7 @@ function Categories({ cats }) {
               <Icon name={c.icon || 'materiales'} size={36} />
               <strong>{c.name}</strong>
               <small>{c.description}</small>
+              {counts?.[c.slug] > 0 && <span className="cat__n num">{counts[c.slug].toLocaleString('es-EC')} producto{counts[c.slug] === 1 ? '' : 's'}</span>}
             </Link>
           ))}
         </div>

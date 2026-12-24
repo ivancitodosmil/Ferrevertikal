@@ -14,13 +14,14 @@ export function useReveal(deps = []) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     if (!ref.current || reduced()) return
-    const items = ref.current.querySelectorAll('[data-reveal]')
+    // Lo que ya se reveló no se vuelve a animar cuando cambian los datos (p. ej. "Mostrar más")
+    const items = ref.current.querySelectorAll('[data-reveal]:not([data-revealed])')
     if (!items.length) return
     const ctx = gsap.context(() => {
-      gsap.set(items, { y: 36, autoAlpha: 0 })
+      gsap.set(items, { y: 24, autoAlpha: 0 })
       ScrollTrigger.batch(items, {
-        start: 'top 88%',
-        onEnter: (batch) => gsap.to(batch, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.08, ease: 'power3.out', overwrite: true }),
+        start: 'top 96%',
+        onEnter: (batch) => gsap.to(batch, { onStart: () => batch.forEach((el) => { el.dataset.revealed = '' }), y: 0, autoAlpha: 1, duration: 0.5, stagger: 0.04, ease: 'power3.out', overwrite: true }),
         once: true,
       })
     }, ref)
@@ -44,7 +45,7 @@ export function useParallax(amount = 12) {
 }
 
 /** Cuenta números desde 0 hasta data-count al entrar en pantalla. */
-export function useCounters() {
+export function useCounters(deps = []) {
   const ref = useRef(null)
   useEffect(() => {
     if (!ref.current || reduced()) return
@@ -58,6 +59,26 @@ export function useCounters() {
       })
     }, ref)
     return () => ctx.revert()
-  }, [])
+  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
   return ref
+}
+
+/** El producto "vuela" desde su foto hasta el carrito y el contador rebota. */
+export function flyToCart(from) {
+  const cart = document.querySelector('.header__quote')
+  const img = from?.querySelector?.('img')
+  if (!cart || reduced()) return
+  const bump = () => gsap.fromTo(cart, { scale: 1.16 }, { scale: 1, duration: 0.5, ease: 'back.out(3)', clearProps: 'transform' })
+  if (!img) return bump()
+  const a = img.getBoundingClientRect(), b = cart.getBoundingClientRect()
+  const ghost = img.cloneNode()
+  ghost.removeAttribute('id'); ghost.alt = ''; ghost.className = 'vuela'
+  Object.assign(ghost.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` })
+  document.body.append(ghost)
+  const x = b.left + b.width / 2 - (a.left + a.width / 2), y = b.top + b.height / 2 - (a.top + a.height / 2)
+  gsap.timeline({ onComplete: () => { ghost.remove(); bump() } })
+    .to(ghost, { x, duration: 0.65, ease: 'power1.in' }, 0)
+    .to(ghost, { y, duration: 0.65, ease: 'power2.out' }, 0)
+    .to(ghost, { scale: 0.08, borderRadius: 200, duration: 0.65, ease: 'power2.in' }, 0)
+    .to(ghost, { autoAlpha: 0, duration: 0.12 }, 0.55)
 }

@@ -1,6 +1,7 @@
 import { supabase, BUCKET } from '../lib/supabase'
 import { priceProduct } from '../lib/pricing'
 import * as seed from '../data/seed'
+import { searchTerms, normalize } from './catalog'
 
 // ---------- Servicios del panel de administración ----------
 // Todas las escrituras pasan por RLS: solo usuarios con rol admin/superadmin.
@@ -27,7 +28,51 @@ export async function adminListProducts() {
       images: demo.images.filter((i) => i.product_id === p.id).sort((a, b) => b.is_primary - a.is_primary || a.sort_order - b.sort_order),
     }))
   }
-  const { data, error } = await supabase.from('catalog_admin').select('*').order('created_at', { ascending: false })
+  // Supabase entrega máximo 1000 filas por consulta: se piden por bloques y solo las columnas que usan Resumen y Promociones
+  const cols = 'id, name, sku, unit, category_id, cost, price, stock, is_active, margin_pct, final_price, promotion_id'
+  const block = (n, opts) => supabase.from('catalog_admin').select(cols, opts).order('name').order('id').range(n * 1000, n * 1000 + 999)
+  const first = await block(0, { count: 'exact' })
+  if (first.error) throw first.error
+  const rest = await Promise.all([...Array(Math.max(0, Math.ceil(first.count / 1000) - 1))].map((_, i) => block(i + 1)))
+  const bad = rest.find((r) => r.error)
+  if (bad) throw bad.error
+  return [first, ...rest].flatMap((r) => r.data)
+}
+
+/** Lista paginada para la tabla de productos. estado: '' | visibles | ocultos | sin-precio | sin-stock. Devuelve { rows, total }. */
+export async function adminSearchProducts({ search = '', category = '', estado = '', page = 1, size = 50 } = {}) {
+  const words = searchTerms(search)
+  if (!supabase) {
+    const rows = (await adminListProducts()).filter((p) => (!category || p.category_id === category)
+      && words.every((w) => normalize(`${p.name} ${p.sku} ${p.brand} ${p.category_name}`).includes(w))
+      && (estado !== 'visibles' || p.is_active) && (estado !== 'ocultos' || !p.is_active) && (estado !== 'sin-precio' || !(p.price > 0)) && (estado !== 'sin-stock' || p.stock <= 0))
+    return { rows: rows.slice((page - 1) * size, page * size), total: rows.length }
+  }
+  let q = supabase.from('catalog_admin').select('*', { count: 'exact' })
+  if (category) q = q.eq('category_id', category)
+  if (estado === 'visibles') q = q.eq('is_active', true)
+  if (estado === 'ocultos') q = q.eq('is_active', false)
+  if (estado === 'sin-precio') q = q.eq('price', 0)
+  if (estado === 'sin-stock') q = q.lte('stock', 0)
+  for (const w of words) q = q.ilike('search_text', `%${w}%`)
+  const { data, error, count } = await q.order('name').order('id').range((page - 1) * size, page * size - 1)
+  if (error) throw error
+  return { rows: data, total: count ?? data.length }
+}
+
+/** Precio = costo × (1 + ganancia); el costo ya incluye IVA. Devuelve cuántos productos cambiaron. */
+export async function setPricesByMarkup({ markup, category, onlyMissing, publish }) {
+  if (!supabase) {
+    let n = 0
+    demo.products.forEach((p) => {
+      if (!(p.cost > 0) || (category && p.category_id !== category) || (onlyMissing && p.price > 0)) return
+      p.price = Math.round(p.cost * (1 + markup / 100) * 100) / 100
+      if (publish) p.is_active = true
+      n++
+    })
+    return n
+  }
+  const { data, error } = await supabase.rpc('set_prices_by_markup', { p_markup: markup, p_iva: 0, p_category: category || null, p_only_missing: onlyMissing, p_publish: publish })
   if (error) throw error
   return data
 }

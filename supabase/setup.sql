@@ -136,6 +136,29 @@ create table if not exists public.products (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+-- Ampliaciones para el inventario real (stock con decimales, costos por unidad muy pequeños,
+-- tipo de producto y nombre tal como está en el sistema de la tienda).
+-- Las vistas dependen de estas columnas: se quitan aquí y se vuelven a crear en la sección 4.
+drop view if exists public.catalog_public, public.catalog_admin, public.catalog_counts;
+alter table public.products alter column stock type numeric(12,2);
+alter table public.products alter column cost  type numeric(12,4);
+alter table public.products add column if not exists tipo text;            -- Tornillo, Llave, Pintura...
+alter table public.products add column if not exists system_name text;     -- nombre original del sistema (solo panel)
+alter table public.products add column if not exists search_text text;
+create or replace function public.normalize_text(p text)
+returns text language sql immutable set search_path = '' as $$
+  select lower(translate(coalesce(p, ''), 'áéíóúñüÁÉÍÓÚÑÜ', 'aeiounuAEIOUNU'));
+$$;
+create or replace function public.products_search_text()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  new.search_text := public.normalize_text(concat_ws(' ', new.name, new.sku, new.brand, new.tipo, new.system_name));
+  return new;
+end $$;
+drop trigger if exists products_search on public.products;
+create trigger products_search before insert or update on public.products for each row execute function public.products_search_text();
+update public.products set search_text = null where search_text is null;   -- rellena los que ya existían
+
 create index if not exists products_category_idx on public.products (category_id);
 create index if not exists products_active_idx on public.products (is_active, is_featured);
 
@@ -149,6 +172,8 @@ create table if not exists public.product_images (
   is_primary  boolean not null default false,
   created_at  timestamptz not null default now()
 );
+-- Imagen generada por tipo de producto (no es la foto exacta): la web lo avisa al cliente
+alter table public.product_images add column if not exists is_reference boolean not null default false;
 create index if not exists product_images_product_idx on public.product_images (product_id);
 
 -- Promociones.
@@ -317,7 +342,8 @@ begin
       if v_candidate < v_floor then v_candidate := v_floor; end if;
     end if;
     if v_candidate < 0 then v_candidate := 0; end if;
-    if v_candidate < v_price and (v_best is null or v_candidate < v_best) then
+    -- un descuento que dejaría el producto gratis (monto fijo mayor que el precio) no se aplica
+    if v_candidate > 0 and v_candidate < v_price and (v_best is null or v_candidate < v_best) then
       v_best := v_candidate;
       promotion_id := r.id; promotion_name := r.name; badge := r.badge;
       discount_type := r.discount_type; discount_value := r.discount_value;
@@ -392,22 +418,49 @@ select
   p.id, p.name, p.slug, p.sku, p.brand, p.description, p.unit, p.stock,
   p.is_featured, p.created_at,
   p.price,
-  pr.final_price,
+  coalesce(pr.candidate, p.price) as final_price,
   pr.promotion_id, pr.promotion_name, pr.badge,
   pr.discount_type, pr.discount_value,
-  case when pr.final_price < p.price
-       then round((p.price - pr.final_price) / p.price * 100) else 0 end as discount_pct,
+  case when pr.candidate < p.price
+       then round((p.price - pr.candidate) / p.price * 100) else 0 end as discount_pct,
   c.id   as category_id,
   c.name as category_name,
   c.slug as category_slug,
-  (select json_agg(json_build_object('id', i.id, 'url', i.url, 'alt', i.alt, 'is_primary', i.is_primary)
+  (select json_agg(json_build_object('id', i.id, 'url', i.url, 'alt', i.alt, 'is_primary', i.is_primary, 'is_reference', i.is_reference)
                    order by i.is_primary desc, i.sort_order)
      from public.product_images i where i.product_id = p.id) as images,
-  public.product_volume_tiers(p.id) as volume_tiers
+  public.product_volume_tiers(p.id) as volume_tiers,
+  p.tipo, p.search_text,
+  exists (select 1 from public.promotions pm
+          where pm.is_active and pm.min_qty > 1 and pm.starts_at <= now() and (pm.ends_at is null or pm.ends_at >= now())
+            and (pm.scope = 'all' or (pm.scope = 'category' and pm.category_id = p.category_id) or (pm.scope = 'product' and pm.product_id = p.id))
+            and (pm.min_margin_pct is null or public.margin_pct(p.cost, p.price) >= pm.min_margin_pct)) as has_volume
 from public.products p
 left join public.categories c on c.id = p.category_id
-cross join lateral public.product_pricing(p.id) pr
-where p.is_active and (c.id is null or c.is_active);
+left join lateral (   -- mejor promoción por unidad: mismas reglas que product_pricing_qty(id, 1), pero en línea (rápido con miles de productos)
+  select x.id as promotion_id, x.name as promotion_name, x.badge, x.discount_type, x.discount_value, x.candidate
+  from (
+    select pm.*, greatest(0,
+      case when pm.discount_type = 'percent' then round(p.price * (1 - pm.discount_value / 100), 2) else round(p.price - pm.discount_value, 2) end,
+      case when pm.keep_margin_pct is not null and p.cost > 0 then round(p.cost / (1 - pm.keep_margin_pct / 100), 2) end) as candidate
+    from public.promotions pm
+    where pm.is_active and pm.starts_at <= now() and (pm.ends_at is null or pm.ends_at >= now()) and pm.min_qty <= 1
+      and (pm.scope = 'all' or (pm.scope = 'category' and pm.category_id = p.category_id) or (pm.scope = 'product' and pm.product_id = p.id))
+      and (pm.min_margin_pct is null or public.margin_pct(p.cost, p.price) >= pm.min_margin_pct)
+  ) x
+  where x.candidate > 0 and x.candidate < p.price
+  order by x.candidate, x.priority desc, x.created_at desc limit 1
+) pr on true
+where p.is_active and p.price > 0 and (c.id is null or c.is_active);
+
+-- Cuántos productos visibles hay por categoría y tipo (para los filtros del catálogo)
+create or replace view public.catalog_counts
+with (security_invoker = false) as
+select c.slug as category_slug, p.tipo, count(*)::int as n
+from public.products p
+left join public.categories c on c.id = p.category_id
+where p.is_active and p.price > 0 and (c.id is null or c.is_active)
+group by c.slug, p.tipo;
 
 -- Vista interna para administradores (incluye costo y margen)
 create or replace view public.catalog_admin
@@ -415,16 +468,29 @@ with (security_invoker = true) as
 select
   p.*,
   public.margin_pct(p.cost, p.price) as margin_pct,
-  pr.final_price, pr.promotion_id, pr.promotion_name, pr.badge,
-  public.margin_pct(p.cost, pr.final_price) as final_margin_pct,
+  coalesce(pr.candidate, p.price) as final_price, pr.promotion_id, pr.promotion_name, pr.badge,
+  public.margin_pct(p.cost, coalesce(pr.candidate, p.price)) as final_margin_pct,
   c.name as category_name,
-  (select json_agg(json_build_object('id', i.id, 'url', i.url, 'path', i.path, 'alt', i.alt, 'is_primary', i.is_primary, 'sort_order', i.sort_order)
+  (select json_agg(json_build_object('id', i.id, 'url', i.url, 'path', i.path, 'alt', i.alt, 'is_primary', i.is_primary, 'is_reference', i.is_reference, 'sort_order', i.sort_order)
                    order by i.is_primary desc, i.sort_order)
      from public.product_images i where i.product_id = p.id) as images,
   public.product_volume_tiers(p.id) as volume_tiers
 from public.products p
 left join public.categories c on c.id = p.category_id
-cross join lateral public.product_pricing(p.id) pr;
+left join lateral (   -- mejor promoción por unidad: mismas reglas que product_pricing_qty(id, 1), pero en línea (rápido con miles de productos)
+  select x.id as promotion_id, x.name as promotion_name, x.badge, x.discount_type, x.discount_value, x.candidate
+  from (
+    select pm.*, greatest(0,
+      case when pm.discount_type = 'percent' then round(p.price * (1 - pm.discount_value / 100), 2) else round(p.price - pm.discount_value, 2) end,
+      case when pm.keep_margin_pct is not null and p.cost > 0 then round(p.cost / (1 - pm.keep_margin_pct / 100), 2) end) as candidate
+    from public.promotions pm
+    where pm.is_active and pm.starts_at <= now() and (pm.ends_at is null or pm.ends_at >= now()) and pm.min_qty <= 1
+      and (pm.scope = 'all' or (pm.scope = 'category' and pm.category_id = p.category_id) or (pm.scope = 'product' and pm.product_id = p.id))
+      and (pm.min_margin_pct is null or public.margin_pct(p.cost, p.price) >= pm.min_margin_pct)
+  ) x
+  where x.candidate > 0 and x.candidate < p.price
+  order by x.candidate, x.priority desc, x.created_at desc limit 1
+) pr on true;
 
 -- Promociones vigentes (público)
 create or replace view public.promotions_public
@@ -434,7 +500,7 @@ select id, name, badge, description, discount_type, discount_value, scope,
 from public.promotions
 where is_active and starts_at <= now() and (ends_at is null or ends_at >= now());
 
-grant select on public.catalog_public, public.promotions_public to anon, authenticated;
+grant select on public.catalog_public, public.catalog_counts, public.promotions_public to anon, authenticated;
 grant select on public.catalog_admin to authenticated;
 
 -- ---------------------------------------------------------------------
@@ -484,11 +550,10 @@ drop policy if exists "settings: admin escribe"   on public.site_settings;
 create policy "settings: lectura publica" on public.site_settings for select using (true);
 create policy "settings: admin escribe"   on public.site_settings for all using (public.is_admin()) with check (public.is_admin());
 
--- orders: cualquiera puede crear un pedido; solo admin los lee y gestiona.
--- El público consulta su pedido por código mediante get_order_public (no por select directo).
+-- orders: el público NO escribe en la tabla. Los pedidos entran por create_order, que calcula los
+-- precios en la base (el navegador no puede cambiarlos) y se consultan por código con get_order_public.
 drop policy if exists "orders: publico crea"   on public.orders;
 drop policy if exists "orders: admin gestiona" on public.orders;
-create policy "orders: publico crea"   on public.orders for insert with check (true);
 create policy "orders: admin gestiona" on public.orders for all using (public.is_admin()) with check (public.is_admin());
 
 -- messages: cualquiera puede escribir, solo admin lee
@@ -510,6 +575,91 @@ language sql security definer set search_path = public stable as $$
   from public.orders o where o.code = p_code
 $$;
 grant execute on function public.get_order_public(text) to anon, authenticated;
+
+-- Crea un pedido desde el carrito. p_order trae los datos del cliente y items: [{"id": uuid, "qty": n}].
+-- Nombre, precio, promoción y totales salen de la base; el estado inicial también se decide aquí.
+create or replace function public.create_order(p_order jsonb)
+returns table (code text, customer_name text, phone text, email text, delivery text, address text, delivery_lat numeric, delivery_lng numeric, items jsonb,
+               subtotal numeric, tax numeric, total numeric, channel text, status text, payment jsonb, created_at timestamptz)
+language plpgsql volatile security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  v_cfg     jsonb;
+  v_channel text := coalesce(p_order->>'channel', 'whatsapp');
+  v_deliv   text := coalesce(nullif(p_order->>'delivery', ''), 'retiro');
+  v_name    text := left(btrim(coalesce(p_order->>'customer_name', '')), 120);
+  v_phone   text := left(btrim(coalesce(p_order->>'phone', '')), 40);
+  v_code    text := 'FV-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  v_items   jsonb; v_total numeric; v_base numeric; v_iva numeric; v_n int;
+begin
+  if jsonb_typeof(p_order->'items') is distinct from 'array' then raise exception 'El carrito está vacío'; end if;
+  v_n := jsonb_array_length(p_order->'items');
+  if v_n = 0 then raise exception 'El carrito está vacío'; end if;
+  if v_n > 200 then raise exception 'El pedido tiene demasiados productos distintos'; end if;
+  if v_channel not in ('whatsapp', 'tarjeta', 'contraentrega') then raise exception 'Forma de pedido no válida'; end if;
+  if v_deliv not in ('retiro', 'entrega') then raise exception 'Forma de entrega no válida'; end if;
+
+  select value into v_cfg from public.site_settings where key = 'payments';
+  if v_channel <> 'whatsapp' and (v_name = '' or v_phone = '') then raise exception 'Faltan el nombre o el teléfono'; end if;
+  if v_channel = 'tarjeta' and not coalesce((v_cfg->>'enabled')::boolean, false) then raise exception 'El pago con tarjeta no está activo'; end if;
+  if v_channel = 'contraentrega' and not coalesce((v_cfg->>'cod_enabled')::boolean, true) then raise exception 'El pago al recibir no está activo'; end if;
+
+  with pedido as (
+    select (x->>'id')::uuid as id, sum(floor((x->>'qty')::numeric))::int as qty
+    from jsonb_array_elements(p_order->'items') x group by 1
+  ), lineas as (
+    select p.id, p.name, p.sku, p.unit, p.price, d.qty, pr.final_price, pr.promotion_name
+    from pedido d
+    join public.products p on p.id = d.id and p.is_active and p.price > 0
+    left join public.categories c on c.id = p.category_id
+    cross join lateral public.product_pricing_qty(p.id, d.qty) pr
+    where d.qty between 1 and 100000 and (c.id is null or c.is_active)
+  )
+  select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'sku', sku, 'unit', unit, 'qty', qty,
+                                      'price', final_price, 'list_price', price, 'promotion', promotion_name) order by name),
+         round(sum(round(qty * final_price, 2)), 2), count(*)
+    into v_items, v_total, v_n
+  from lineas;
+  if v_n <> (select count(distinct x->>'id') from jsonb_array_elements(p_order->'items') x) then
+    raise exception 'Algún producto del carrito ya no está disponible. Actualiza el carrito e intenta de nuevo.';
+  end if;
+
+  v_iva  := coalesce((v_cfg->>'iva_pct')::numeric, 0);
+  v_base := round(v_total / (1 + v_iva / 100), 2);
+
+  insert into public.orders (code, customer_name, phone, email, delivery, address, delivery_lat, delivery_lng, notes, items, subtotal, tax, total, channel, status)
+  values (v_code, coalesce(nullif(v_name, ''), 'Cliente por WhatsApp'), v_phone, nullif(left(p_order->>'email', 160), ''), v_deliv,
+          nullif(left(p_order->>'address', 400), ''), (p_order->>'delivery_lat')::numeric, (p_order->>'delivery_lng')::numeric,
+          nullif(left(p_order->>'notes', 1000), ''), v_items, v_base, v_total - v_base, v_total, v_channel,
+          case when v_channel = 'tarjeta' then 'pendiente_pago' else 'nuevo' end);
+  return query select * from public.get_order_public(v_code);
+end $$;
+revoke all on function public.create_order(jsonb) from public;
+grant execute on function public.create_order(jsonb) to anon, authenticated;
+
+-- Pone precios a partir del costo: precio = costo x (1 + IVA %) x (1 + ganancia %), redondeado al centavo.
+-- Los costos se guardan CON IVA (igual que los precios, para que el margen sea real), por eso p_iva es 0 por defecto.
+-- p_category null = todas. p_only_missing = no toca los que ya tienen precio. p_publish = los hace visibles.
+create or replace function public.set_prices_by_markup(p_markup numeric, p_iva numeric default 0, p_category uuid default null,
+                                                       p_only_missing boolean default true, p_publish boolean default false)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_n int;
+begin
+  if auth.uid() is not null and not public.is_admin() then raise exception 'Solo un administrador puede cambiar precios'; end if;
+  if p_markup is null or p_markup < 0 or p_markup > 500 or p_iva is null or p_iva < 0 or p_iva > 50 then raise exception 'Porcentaje fuera de rango'; end if;
+  update public.products set
+    price = greatest(0.01, round(cost * (1 + p_iva / 100) * (1 + p_markup / 100), 2)),
+    is_active = is_active or p_publish
+  where cost > 0 and (p_category is null or category_id = p_category) and (not p_only_missing or price = 0);
+  get diagnostics v_n = row_count;
+  if p_publish then
+    update public.categories c set is_active = true
+    where not c.is_active and exists (select 1 from public.products p where p.category_id = c.id and p.is_active and p.price > 0);
+  end if;
+  return v_n;
+end $$;
+revoke all on function public.set_prices_by_markup(numeric, numeric, uuid, boolean, boolean) from public, anon;
+grant execute on function public.set_prices_by_markup(numeric, numeric, uuid, boolean, boolean) to authenticated;
 
 -- Confirmación del pago con PayPhone. La hace la base de datos (no el navegador) con el token del
 -- comercio guardado en site_settings → payments, así el cliente no puede marcar un pedido como pagado.

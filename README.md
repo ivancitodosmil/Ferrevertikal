@@ -36,6 +36,22 @@ ferrevertikal/
 > **Actualizar la base de datos** cuando el proyecto cambie (por ejemplo, los descuentos por volumen):
 > vuelve a pegar y ejecutar `supabase/setup.sql` completo. Es idempotente: no toca tus productos ni tu configuración.
 
+### Cargar o actualizar el stock desde el Excel del sistema
+
+```bash
+pip install openpyxl
+python scripts/clasificar_stock.py "Stock MATRIZ - Todas.xlsx" datos/
+```
+
+Genera `datos/stock_01.sql`, `stock_02.sql`… Pégalos y ejecútalos en orden en el SQL Editor. Los productos nuevos
+entran **ocultos y sin precio**; en los que ya existen solo se actualizan stock y costo (el precio y la visibilidad no cambian).
+Los costos del Excel vienen sin IVA y se guardan **con IVA (15 %)**, para que el margen sea real.
+
+> La carpeta `datos/` contiene tus costos: está en `.gitignore` y **no debe subirse** a GitHub.
+
+**Poner precios:** Panel → Productos → *Poner precios por ganancia* (precio = costo × (1 + ganancia %)), para todo
+o por categoría. Desde ahí mismo se publican.
+
 ## 2. Ejecutar la web
 
 ```bash
@@ -108,6 +124,8 @@ Para dar permisos a otra persona: que se registre (o créala en Authentication) 
   (`bodega-frente`, `camion-carga`, `bodega-hierro`) están al doble de resolución.
 - Para reemplazar una foto por una de mejor calidad basta con sobrescribir el archivo con el mismo nombre.
   Pide las fotos como **Archivo/Documento** (no como foto) en WhatsApp/Telegram para que no se compriman.
+- `public/images/productos/` tiene **imágenes referenciales** en 3D por tipo de producto; la tienda las rotula así.
+  Al subir una foto real desde el panel, esa pasa a ser la principal. Se generan con `scripts/render3d/render.py` (Blender).
 - En el inicio, clic en una foto del mosaico (o en la imagen de un producto) la amplía a pantalla completa.
 
 ## 6. Publicar

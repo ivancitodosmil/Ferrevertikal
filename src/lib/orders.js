@@ -12,7 +12,7 @@ export function breakdown(total, ivaPct = DEFAULT_IVA) {
   return { totalCents, baseCents, taxCents, total: totalCents / 100, base: baseCents / 100, tax: taxCents / 100 }
 }
 
-/** Código legible y único para el pedido, p. ej. FV-M8K2Q1-7XKD (sirve como clientTransactionId en PayPhone). */
+/** Código del pedido en modo demostración. Con Supabase lo genera la base de datos (create_order). */
 export function newOrderCode() {
   const t = Date.now().toString(36).toUpperCase().slice(-6)
   const r = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4).padEnd(4, 'X')
@@ -34,7 +34,7 @@ export function whatsappMessage(order, ivaPct = DEFAULT_IVA) {
   const b = breakdown(order.total, ivaPct)
   const lines = order.items.map((i) => `• ${i.qty} ${i.unit} × ${i.name} — ${money(i.qty * i.price)}${i.promotion ? ` (${i.promotion}: ${money(i.price)} c/u)` : ''}`)
   const parts = [
-    `Hola, quiero pedir estos productos (pedido ${order.code}):`, '', ...lines, '',
+    `Hola, quiero pedir estos productos${order.code ? ` (pedido ${order.code})` : ''}:`, '', ...lines, '',
     ...(ivaPct > 0 ? [`Subtotal: ${money(b.base)}`, `IVA ${ivaPct} %: ${money(b.tax)}`] : []),
     `*Total: ${money(b.total)}*`, '',
   ]

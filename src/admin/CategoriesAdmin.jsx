@@ -4,7 +4,7 @@ import { adminListCategories, saveCategory, deleteCategory } from '../services/a
 import { Modal, Confirm } from './shared'
 import Icon from '../components/Icons'
 
-const icons = ['cemento', 'hierro', 'herramientas', 'materiales', 'pinturas', 'electricos', 'plomeria', 'cubiertas']
+const icons = ['cemento', 'hierro', 'herramientas', 'materiales', 'pinturas', 'electricos', 'plomeria', 'cubiertas', 'tornilleria', 'cerrajeria', 'adhesivos', 'seguridad', 'jardin']
 const empty = { name: '', slug: '', description: '', icon: 'materiales', sort_order: 0, is_active: true }
 
 export default function CategoriesAdmin() {

@@ -46,7 +46,8 @@ export function bestPromotion(product, promotions = [], qty = 1, now = new Date(
   for (const promo of sorted) {
     if (!promotionApplies(promo, product, now, qty)) continue
     const candidate = applyPromotion(promo, product)
-    if (candidate < price && (best == null || candidate < best)) { best = candidate; bestPromo = promo }
+    // un descuento que dejaría el producto gratis (monto fijo mayor que el precio) no se aplica
+    if (candidate > 0 && candidate < price && (best == null || candidate < best)) { best = candidate; bestPromo = promo }
   }
   return { final_price: best ?? price, promo: bestPromo }
 }

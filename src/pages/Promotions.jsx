@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { useAsync } from '../hooks/useAsync'
 import { useReveal } from '../hooks/useGsap'
-import { listPromotedProducts, listActivePromotions } from '../services/catalog'
+import { listPromotedProducts, listActivePromotions, PAGE_SIZE } from '../services/catalog'
 import ProductCard from '../components/ProductCard'
 
 export default function Promotions() {
-  const prods = useAsync(listPromotedProducts, [])
+  const [page, setPage] = useState(1)
+  const prods = useAsync(() => listPromotedProducts(page * PAGE_SIZE), [page])
+  const rows = prods.data?.rows || []
   const promos = useAsync(listActivePromotions, [])
   const ref = useReveal([prods.data])
   return (
@@ -25,9 +28,11 @@ export default function Promotions() {
             ))}
           </div>
         )}
-        {prods.loading && <p className="estado">Cargando…</p>}
-        {prods.data && prods.data.length === 0 && <div className="vacio"><h3>Hoy no hay promociones activas</h3><p className="muted">Vuelve pronto o escríbenos para precios por volumen.</p></div>}
-        <div className="grid grid--4">{(prods.data || []).map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        {prods.loading && !prods.data && <p className="estado">Cargando…</p>}
+        {prods.error && <p className="error">No pudimos cargar las promociones. Recarga la página.</p>}
+        {prods.data && rows.length === 0 && <div className="vacio"><h3>Hoy no hay promociones activas</h3><p className="muted">Vuelve pronto o escríbenos para precios por volumen.</p></div>}
+        <div className="grid grid--4">{rows.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+        {rows.length > 0 && rows.length < prods.data.total && <div className="mas"><span className="muted num">Ves {rows.length} de {prods.data.total}</span><button className="btn btn--outline" onClick={() => setPage((n) => n + 1)} disabled={prods.loading}>{prods.loading ? 'Cargando…' : 'Mostrar más'}</button></div>}
       </div>
     </section>
   )

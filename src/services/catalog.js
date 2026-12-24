@@ -20,22 +20,79 @@ export async function listCategories() {
   return data
 }
 
-export async function listProducts({ category, search, featured, limit } = {}) {
+/** Minúsculas y sin tildes, igual que normalize_text() en la base de datos. */
+export const normalize = (t = '') => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const VACIAS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'para', 'por', 'con', 'en', 'y', 'un', 'una'])
+/** Palabras de búsqueda: sin tildes, sin conectores y en singular ("focos" encuentra "foco"). */
+export function searchTerms(text) {
+  return normalize(text).split(/[^a-z0-9/.-]+/).filter((w) => w && !VACIAS.has(w))
+    .map((w) => (w.length > 4 ? w.replace(/([lnrdz])es$|s$/, '$1') : w)).slice(0, 6)
+}
+
+export const PAGE_SIZE = 24
+const ORDER = {
+  relevancia: [['is_featured', false], ['name', true]],
+  'precio-asc': [['final_price', true], ['name', true]],
+  'precio-desc': [['final_price', false], ['name', true]],
+  nombre: [['name', true]],
+}
+
+/** Productos visibles con filtros, orden y paginación en el servidor. Devuelve { rows, total }. */
+export async function searchProducts({ category, tipo, search, promo, featured, sort = 'relevancia', limit = PAGE_SIZE, exclude } = {}) {
+  const words = searchTerms(search)
+  const order = ORDER[sort] || ORDER.relevancia
   if (!supabase) {
-    let rows = demoCatalog()
-    if (category) rows = rows.filter((p) => p.category_slug === category)
-    if (featured) rows = rows.filter((p) => p.is_featured)
-    if (search) { const q = search.toLowerCase(); rows = rows.filter((p) => `${p.name} ${p.brand} ${p.sku}`.toLowerCase().includes(q)) }
-    return limit ? rows.slice(0, limit) : rows
+    const rows = demoCatalog().filter((p) => {
+      const text = normalize(`${p.name} ${p.sku} ${p.brand} ${p.tipo || ''}`)
+      return (!category || p.category_slug === category) && (!tipo || p.tipo === tipo) && (!promo || p.discount_pct > 0)
+        && (!featured || p.is_featured) && p.id !== exclude && words.every((w) => text.includes(w))
+    }).sort((x, y) => {
+      for (const [k, asc] of order) {
+        const d = typeof x[k] === 'string' ? x[k].localeCompare(y[k]) : Number(x[k]) - Number(y[k])
+        if (d) return asc ? d : -d
+      }
+      return 0
+    })
+    return { rows: rows.slice(0, limit), total: rows.length }
   }
-  let q = supabase.from('catalog_public').select('*').order('is_featured', { ascending: false }).order('name')
+  let q = supabase.from('catalog_public').select('*', { count: 'exact' })
   if (category) q = q.eq('category_slug', category)
+  if (tipo) q = q.eq('tipo', tipo)
+  if (promo) q = q.gt('discount_pct', 0)
   if (featured) q = q.eq('is_featured', true)
-  if (search) q = q.or(`name.ilike.%${search}%,brand.ilike.%${search}%,sku.ilike.%${search}%`)
-  if (limit) q = q.limit(limit)
-  const { data, error } = await q
+  if (exclude) q = q.neq('id', exclude)
+  for (const w of words) q = q.ilike('search_text', `%${w}%`)
+  for (const [k, asc] of order) q = q.order(k, { ascending: asc })
+  const { data, error, count } = await q.order('id').range(0, limit - 1)
   if (error) throw error
-  return data
+  return { rows: data, total: count ?? data.length }
+}
+
+/** Cuántos productos visibles hay: { total, categories: {slug: n}, tipos: {slug: [{ tipo, n }]} }. */
+export async function getCatalogCounts() {
+  let rows
+  if (!supabase) rows = demoCatalog().map((p) => ({ category_slug: p.category_slug, tipo: p.tipo || null, n: 1 }))
+  else {
+    const { data, error } = await supabase.from('catalog_counts').select('*')
+    if (error) throw error
+    rows = data
+  }
+  const out = { total: 0, categories: {}, tipos: {} }
+  for (const r of rows) {
+    out.total += r.n
+    out.categories[r.category_slug] = (out.categories[r.category_slug] || 0) + r.n
+    if (r.tipo) (out.tipos[r.category_slug] ||= []).push({ tipo: r.tipo, n: r.n })
+  }
+  Object.values(out.tipos).forEach((l) => l.sort((a, b) => b.n - a.n || a.tipo.localeCompare(b.tipo)))
+  return out
+}
+
+/** Productos parecidos: primero del mismo tipo y, si faltan, de la misma categoría. */
+export async function listRelated(p, limit = 4) {
+  const same = p.tipo ? (await searchProducts({ category: p.category_slug, tipo: p.tipo, exclude: p.id, limit })).rows : []
+  if (same.length >= limit) return same
+  const more = (await searchProducts({ category: p.category_slug, exclude: p.id, limit: limit * 2 })).rows
+  return [...same, ...more.filter((x) => !same.some((y) => y.id === x.id))].slice(0, limit)
 }
 
 export async function getProduct(slug) {
@@ -54,10 +111,16 @@ export async function listProductsByIds(ids = []) {
   return data
 }
 
-export async function listPromotedProducts() {
-  const rows = await listProducts()
-  // con descuento directo o con precio por volumen
-  return rows.filter((p) => p.discount_pct > 0 || (p.volume_tiers || []).length > 0)
+/** Productos con descuento directo o con precio por volumen. Devuelve { rows, total }. */
+export async function listPromotedProducts(limit = PAGE_SIZE) {
+  if (!supabase) {
+    const rows = demoCatalog().filter((p) => p.discount_pct > 0 || (p.volume_tiers || []).length > 0)
+    return { rows: rows.slice(0, limit), total: rows.length }
+  }
+  const { data, error, count } = await supabase.from('catalog_public').select('*', { count: 'exact' })
+    .or('discount_pct.gt.0,has_volume.is.true').order('discount_pct', { ascending: false }).order('name').range(0, limit - 1)
+  if (error) throw error
+  return { rows: data, total: count ?? data.length }
 }
 
 export async function listActivePromotions() {
@@ -77,17 +140,22 @@ export async function getSettings() {
 }
 
 // ---------- Pedidos (carrito) ----------
-const PUBLIC_ORDER = 'id, code, customer_name, phone, delivery, address, delivery_lat, delivery_lng, items, subtotal, tax, total, channel, status, payment, created_at'
 
+/** Registra el pedido. La base de datos calcula precios, descuentos, total y código a partir de los
+ *  productos y cantidades: lo que llegue del navegador sobre precios se ignora. */
 export async function createOrder(order) {
   if (!supabase) {
     const row = { ...order, id: String(Date.now()), created_at: new Date().toISOString() }
     seed.orders.unshift(row)
     return row
   }
-  const { data, error } = await supabase.from('orders').insert(order).select(PUBLIC_ORDER).single()
+  const { items, customer_name, phone, email, delivery, address, delivery_lat, delivery_lng, notes, channel } = order
+  const { data, error } = await supabase.rpc('create_order', {
+    p_order: { items: items.map(({ id, qty }) => ({ id, qty })), customer_name, phone, email, delivery, address, delivery_lat, delivery_lng, notes, channel },
+  })
   if (error) throw error
-  return data
+  const row = data?.[0] || data
+  return { ...row, notes }
 }
 
 export async function getOrder(code) {

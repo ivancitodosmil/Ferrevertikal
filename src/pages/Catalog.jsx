@@ -1,42 +1,46 @@
 import { useParams, NavLink, useSearchParams, Link } from 'react-router-dom'
-import { useMemo, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useAsync } from '../hooks/useAsync'
 import { useReveal } from '../hooks/useGsap'
-import { listCategories, listProducts } from '../services/catalog'
+import { listCategories, searchProducts, getCatalogCounts, PAGE_SIZE } from '../services/catalog'
 import { useSettings } from '../components/Layout'
 import ProductCard from '../components/ProductCard'
 import Icon from '../components/Icons'
 
-const SORTS = {
-  relevancia: { label: 'Más pedidos primero', fn: (a, b) => Number(b.is_featured) - Number(a.is_featured) || a.name.localeCompare(b.name) },
-  'precio-asc': { label: 'Precio: menor a mayor', fn: (a, b) => a.final_price - b.final_price },
-  'precio-desc': { label: 'Precio: mayor a menor', fn: (a, b) => b.final_price - a.final_price },
-  nombre: { label: 'Nombre A–Z', fn: (a, b) => a.name.localeCompare(b.name) },
-}
+const SORTS = { relevancia: 'Más pedidos primero', 'precio-asc': 'Precio: menor a mayor', 'precio-desc': 'Precio: mayor a menor', nombre: 'Nombre A–Z' }
+const MAX_PAGES = Math.floor(1000 / PAGE_SIZE) // Supabase entrega como máximo 1000 filas por consulta
+const TIPOS = 12
 
 export default function Catalog() {
   const { category } = useParams()
   const [params, setParams] = useSearchParams()
   const search = params.get('q') || ''
-  const sort = params.get('orden') || 'relevancia'
-  const soloPromo = params.get('promo') === '1'
+  const sort = SORTS[params.get('orden')] ? params.get('orden') : 'relevancia'
+  const tipo = params.get('tipo') || ''
+  const promo = params.get('promo') === '1'
+  const page = Math.min(MAX_PAGES, Math.max(1, Number(params.get('pag')) || 1)) // queda en la URL: al volver atrás se conserva la lista
   const [q, setQ] = useState(search)
+  const [allTipos, setAllTipos] = useState(false)
   useEffect(() => setQ(search), [search])
+  useEffect(() => setAllTipos(false), [category])
   const { contact = {} } = useSettings()
   const cats = useAsync(listCategories, [])
-  const all = useAsync(() => listProducts(), [])
-  const prods = useAsync(() => listProducts({ category, search }), [category, search])
-  const ref = useReveal([prods.data, sort, soloPromo])
+  const counts = useAsync(getCatalogCounts, [])
+  const key = [category, search, sort, tipo, promo].join('|')
+  const prods = useAsync(async () => ({ ...(await searchProducts({ category, search, sort, tipo, promo, limit: page * PAGE_SIZE })), key }), [key, page])
+  const ref = useReveal([prods.data])
   const current = (cats.data || []).find((c) => c.slug === category)
-  const counts = useMemo(() => (all.data || []).reduce((m, p) => ((m[p.category_slug] = (m[p.category_slug] || 0) + 1), m), {}), [all.data])
+  const rows = prods.data?.rows || []
+  const total = prods.data?.total ?? 0
+  const loading = prods.loading && prods.data?.key !== key // cambió el filtro; con "Mostrar más" se conserva la lista
+  const tipos = category ? counts.data?.tipos[category] || [] : []
+  const shown = allTipos ? tipos : tipos.slice(0, TIPOS)
+  const n = (v) => (v ?? 0).toLocaleString('es-EC')
 
-  const setParam = (k, v) => { const next = new URLSearchParams(params); if (v) next.set(k, v); else next.delete(k); setParams(next) }
+  // Cualquier cambio de filtro vuelve a la primera página
+  const setParam = (k, v) => { const next = new URLSearchParams(params); if (v) next.set(k, v); else next.delete(k); if (k !== 'pag') next.delete('pag'); setParams(next, { replace: k === 'pag', preventScrollReset: true }) }
   const submit = (e) => { e.preventDefault(); setParam('q', q.trim()) }
-  const list = useMemo(() => {
-    let rows = prods.data || []
-    if (soloPromo) rows = rows.filter((p) => p.discount_pct > 0)
-    return [...rows].sort(SORTS[sort]?.fn || SORTS.relevancia.fn)
-  }, [prods.data, sort, soloPromo])
+  const withSearch = (path) => `${path}${search ? `?q=${encodeURIComponent(search)}` : ''}`
 
   return (
     <section className="section--tight" ref={ref}>
@@ -49,14 +53,14 @@ export default function Catalog() {
         <div className="catalogo">
           <aside className="filtros">
             <form className="buscar" onSubmit={submit} role="search">
-              <input id="buscar" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto, marca o código" aria-label="Buscar" />
+              <input id="buscar" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto, marca o código" aria-label="Buscar en esta sección" />
               <button type="submit" aria-label="Buscar"><Icon name="search" size={20} /></button>
             </form>
             <div>
               <h3>Categorías</h3>
               <ul>
-                <li><NavLink to={`/catalogo${search ? `?q=${encodeURIComponent(search)}` : ''}`} end>Todas <span className="n num">{all.data?.length ?? ''}</span></NavLink></li>
-                {(cats.data || []).map((c) => <li key={c.id}><NavLink to={`/catalogo/${c.slug}`}>{c.name} <span className="n num">{counts[c.slug] || 0}</span></NavLink></li>)}
+                <li><NavLink to={withSearch('/catalogo')} end>Todas <span className="n num">{counts.data ? n(counts.data.total) : ''}</span></NavLink></li>
+                {(cats.data || []).map((c) => <li key={c.id}><NavLink to={withSearch(`/catalogo/${c.slug}`)}>{c.name} <span className="n num">{counts.data ? n(counts.data.categories[c.slug]) : ''}</span></NavLink></li>)}
               </ul>
             </div>
             <div className="ayuda">
@@ -66,26 +70,45 @@ export default function Catalog() {
             </div>
           </aside>
           <div>
+            {tipos.length > 1 && (
+              <div className="chips tipos" role="group" aria-label="Tipo de producto">
+                <button type="button" className={tipo ? '' : 'active'} aria-pressed={!tipo} onClick={() => setParam('tipo', '')}>Todo</button>
+                {shown.map((t) => <button type="button" key={t.tipo} className={tipo === t.tipo ? 'active' : ''} aria-pressed={tipo === t.tipo} onClick={() => setParam('tipo', tipo === t.tipo ? '' : t.tipo)}>{t.tipo} <small className="num">{n(t.n)}</small></button>)}
+                {tipos.length > TIPOS && <button type="button" className="tipos__mas" onClick={() => setAllTipos((v) => !v)}>{allTipos ? 'Ver menos' : `${tipos.length - TIPOS} tipos más`}</button>}
+              </div>
+            )}
             <div className="toolbar">
-              <span className="toolbar__count">{prods.data ? <><b>{list.length}</b> producto{list.length === 1 ? '' : 's'}</> : 'Cargando…'}</span>
+              <span className="toolbar__count" role="status">{prods.data && !loading ? <><b>{n(total)}</b> producto{total === 1 ? '' : 's'}{tipo ? ` de tipo ${tipo}` : ''}</> : 'Cargando…'}</span>
               <div className="toolbar__ctl">
-                <label className="toggle"><input type="checkbox" checked={soloPromo} onChange={(e) => setParam('promo', e.target.checked ? '1' : '')} /> Solo en promoción</label>
+                <label className="toggle"><input type="checkbox" checked={promo} onChange={(e) => setParam('promo', e.target.checked ? '1' : '')} /> Solo en promoción</label>
                 <label className="sr-only" htmlFor="orden">Ordenar por</label>
                 <select id="orden" value={sort} onChange={(e) => setParam('orden', e.target.value === 'relevancia' ? '' : e.target.value)}>
-                  {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+                  {Object.entries(SORTS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
                 </select>
               </div>
             </div>
-            {prods.loading && <div className="grid grid--3">{[...Array(6)].map((_, i) => <div className="sk-card" key={i}><div className="sk sk-img" /><div className="sk sk-l" style={{ width: '40%' }} /><div className="sk sk-l" /><div className="sk sk-l" style={{ width: '60%' }} /></div>)}</div>}
-            {prods.error && <p className="error">No pudimos cargar el catálogo. {String(prods.error.message || prods.error)}</p>}
-            {prods.data && list.length === 0 && (
+            {loading && !prods.error && <div className="grid grid--3">{[...Array(6)].map((_, i) => <div className="sk-card" key={i}><div className="sk sk-img" /><div className="sk sk-l" style={{ width: '40%' }} /><div className="sk sk-l" /><div className="sk sk-l" style={{ width: '60%' }} /></div>)}</div>}
+            {prods.error && <div className="vacio"><h3>No pudimos cargar el catálogo</h3><p className="muted">Revisa tu conexión e intenta otra vez.</p><button className="btn btn--sm" onClick={prods.reload}>Reintentar</button></div>}
+            {prods.data && !loading && rows.length === 0 && (
               <div className="vacio">
                 <h3>No encontramos productos{search ? ` para “${search}”` : ''}</h3>
                 <p className="muted">Prueba con otra palabra o escríbenos: seguro lo tenemos en bodega.</p>
-                <div className="row"><Link to="/catalogo" className="btn btn--outline btn--sm">Ver todo el catálogo</Link><a className="btn btn--wa btn--sm" href={`https://wa.me/${contact.whatsapp || ''}`} target="_blank" rel="noreferrer">Preguntar por WhatsApp</a></div>
+                <div className="row">
+                  {search && category && <Link to={`/catalogo?q=${encodeURIComponent(search)}`} className="btn btn--sm">Buscar en todas las categorías</Link>}
+                  <Link to="/catalogo" className="btn btn--outline btn--sm">Ver todo el catálogo</Link>
+                  <a className="btn btn--wa btn--sm" href={`https://wa.me/${contact.whatsapp || ''}${search ? `?text=${encodeURIComponent(`Hola, busco: ${search}. ¿Lo tienen?`)}` : ''}`} target="_blank" rel="noreferrer">Preguntar por WhatsApp</a>
+                </div>
               </div>
             )}
-            {prods.data && list.length > 0 && <div className="grid grid--3">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
+            {rows.length > 0 && !loading && (<>
+              <div className="grid grid--3">{rows.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+              <div className="mas">
+                <span className="muted num">Ves {n(rows.length)} de {n(total)}</span>
+                {rows.length < total && (page < MAX_PAGES
+                  ? <button className="btn btn--outline" onClick={() => setParam('pag', String(page + 1))} disabled={prods.loading}>{prods.loading ? 'Cargando…' : 'Mostrar más productos'}</button>
+                  : <span className="muted">Usa el buscador o un tipo de producto para encontrar el resto.</span>)}
+              </div>
+            </>)}
           </div>
         </div>
       </div>
