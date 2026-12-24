@@ -6,7 +6,8 @@ import { listCategories, searchProducts, getCatalogCounts, PAGE_SIZE } from '../
 import { useSettings } from '../components/Layout'
 import ProductCard from '../components/ProductCard'
 import Icon from '../components/Icons'
-import { CAT_FOTOS } from './Home'
+
+const CAT_FOTOS = new Set(['cemento', 'hierro', 'herramientas', 'materiales-para-obra', 'pinturas', 'electricos', 'plomeria-sanitarios', 'cubiertas', 'tornilleria', 'cerrajeria', 'adhesivos', 'seguridad', 'jardin-hogar'])
 
 const SORTS = { relevancia: 'Más pedidos primero', 'precio-asc': 'Precio: menor a mayor', 'precio-desc': 'Precio: mayor a menor', nombre: 'Nombre A–Z' }
 const MAX_PAGES = Math.floor(1000 / PAGE_SIZE) // Supabase entrega como máximo 1000 filas por consulta

@@ -7,6 +7,7 @@ import Product from './pages/Product'
 import Promotions from './pages/Promotions'
 import Contact from './pages/Contact'
 import Cart from './pages/Cart'
+import Credits from './pages/Credits'
 import Pay, { PayResult } from './pages/Pay'
 import AdminLayout from './admin/AdminLayout'
 import Login from './admin/Login'
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/promociones" element={<Promotions />} />
             <Route path="/contacto" element={<Contact />} />
             <Route path="/carrito" element={<Cart />} />
+            <Route path="/creditos" element={<Credits />} />
             <Route path="/cotizacion" element={<Navigate to="/carrito" replace />} />
             <Route path="/pago/respuesta" element={<PayResult />} />
             <Route path="/pago/:code" element={<Pay />} />

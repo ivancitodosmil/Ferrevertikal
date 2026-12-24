@@ -65,7 +65,7 @@ R = [
  (r'^TUBO CORTINA|^SOPORTE (MURO|PLAFON)|^TERMINAL', J, 'Cortinero', 'tubo-cortina'), (r'^TUBO (FLUO|LED)', E, 'Tubo fluorescente o LED', 'tubo-led'),
  (r'^ANGULO SOP', C, 'Soporte en ángulo', 'soporte-angulo'), (r'^PIE DE AM', C, 'Pie de amigo', 'soporte-angulo'), (r'^ANGULO', F, 'Ángulo', 'angulo'), (r'^TEE LAM', F, 'Tee de hierro', 'angulo'),
  (r'^(PLETINA|PLACA METAL)', F, 'Pletina', 'pletina'), (r'^(CORREA|CANAL \d)', F, 'Correa G', 'correa-g'),
- (r'^(CANAL|BAJANTE|SOPORTE P/CANAL|TAPA P/CANAL)', U, 'Canal de agua lluvia', 'canal'),
+ (r'^(CANAL\b|BAJANTE|SOPORTE P/CANAL|TAPA P/CANAL)', U, 'Canal de agua lluvia', 'canal'),
  (r'^MALLA (ELEC)', F, 'Malla electrosoldada', 'malla'), (r'^MALLA (CERR|HEX|GALV|NEGRA|P/REV|P/CER)', F, 'Malla de alambre', 'malla-rollo'), (r'^MALLA', J, 'Malla plástica', 'malla-rollo'),
  (r'^ALAMBRE PUA', F, 'Alambre de púa', 'alambre-pua'), (r'^ALAMBRE', F, 'Alambre', 'alambre'), (r'^CADENA', F, 'Cadena', 'cadena'),
  (r'^PLANCHA (NEGRA|GALV|TROCK|KUBILOSA)', F, 'Plancha metálica', 'plancha-lisa'),
@@ -77,7 +77,7 @@ R = [
  (r'^TERMOFUSORA|^EMTOP TERMOF', H, 'Termofusora', 'taladro'), (r'^(TAPON|TERMOFUSION TAPON|TERMINAL O)', S, 'Tapón', 'tapon'),
  (r'^(REDUCTOR|FLEX RED)', S, 'Reductor', 'reductor'), (r'^UNION COAX|^CONECTOR COAX|^(SPLIT|SPLINT|CHANCHITO|PESCADITO)', E, 'Accesorio de TV', 'conector-tv'),
  (r'^CONECTOR DE COB', E, 'Conector a tierra', 'grillete'), (r'^CONECTOR RAP', J, 'Conector de manguera', 'pistola-riego'),
- (r'^(UNION|UNIVERSAL|FLEX|TERMOFUSION|ADAPTADOR (DE T|GRIFO|P/LAV|P/ASP)|COLLARIN|NEPLO|HG|ACOPLE|JGO\. ACOPLE|PITON|CAPUCHON)', S, 'Unión y adaptador', 'union'),
+ (r'^(UNION|UNIVERSAL|FLEX(?!OM)|TERMOFUSION|ADAPTADOR (DE T|GRIFO|P/LAV|P/ASP)|COLLARIN|NEPLO|HG|ACOPLE|JGO\. ACOPLE|PITON|CAPUCHON)', S, 'Unión y adaptador', 'union'),
  (r'^SIFON DES', S, 'Sifón', 'codo'), (r'^SIFON', S, 'Sifón', 'sifon'),
  (r'^TUBO CONDUIT', E, 'Tubo conduit', 'tubo-pvc'), (r'^TUBO', S, 'Tubo PVC', 'tubo-pvc'),
  (r'^MANGUERA (JARD|TRANS|NEGRA|P/GAS|ANILL)', S, 'Manguera', 'manguera'), (r'^MANGUERA', S, 'Manguera de abasto', 'manguera-abasto'),
@@ -128,6 +128,14 @@ R = [
  (r'^(ACEITE|LIQUIDO)', J, 'Aceite', 'frasco-pega'), (r'^(LANA|GUAYPE|ESPONJA)', J, 'Limpieza', 'guaype'), (r'^LLAMA', P, 'Tinte, laca o sellador', 'tarro-pintura'), (r'^SELLO', B, 'Aditivo e impermeabilizante', 'galon-quimico'),
 ]
 R = [(re.compile(a), b, c, d) for a, b, c, d in R]
+
+# Foto propia para productos que comparten tipo con otros pero no se parecen (gana sobre la foto del tipo)
+FOTO = [(r'^ACEITERA', 'aceitera'), (r'^CALIBRADOR', 'calibrador'), (r'^(CASCO.*SOLD|MASCARA\b|VIDRIO)', 'casco-soldar'), (r'^IMPERM', 'impermeable'),
+  (r'^CAUTIN', 'cautin'), (r'^CIZALLA', 'cizalla'), (r'^(PORTAE|PORTAL|PINZA.*TIERRA|PINZA TOMAT)', 'soldadura'), (r'^LIMA\b', 'lima'), (r'^COMBO', 'combo'),
+  (r'^MARTILLO MAZO', 'mazo'), (r'^HACHA', 'hacha'), (r'^LIJADORA', 'lijadora'), (r'^CALADORA', 'caladora'), (r'^(TIMBRE|PULSADOR)', 'timbre'), (r'^POLEA', 'polea'),
+  (r'^SOLDADORA', 'soldadora'), (r'^PROTECTOR.*(OIDO|OREJA)', 'orejeras'), (r'^ACEITE (CASTROL|AMALIE|HAVOL)', 'aceite-motor'), (r'^ESPONJA', 'esponja'),
+  (r'^TIJERA.*POD', 'tijera-podar'), (r'^DUCTO', 'ducto'), (r'^RADIOS', 'radio')]
+FOTO = [(re.compile(a), b) for a, b in FOTO]
 
 COLORES = [('negro', r'NEGR[OA]?\b|\bNGR\b'), ('rojo-oxido', r'ROJO ?OX'), ('blanco', r'BLANC[OA]|\bBLAN\b|\bBL\b|BONE'), ('rojo', r'ROJ[OA]?\b|FIESTA|VINO|CHERRY|LADRILLO'), ('amarillo', r'AMAR(?!RA)|\bAMA\b|CATERP'),
   ('azul', r'AZUL|MEDITERR'), ('celeste', r'CELESTE|TURQ|MARINA'), ('verde', r'VERDE|MENTA|LIMON'), ('naranja', r'NARAN|TOMAT|MANDARI|MELON'), ('dorado', r'DORAD|\bORO\b|BRONCE|LATON'),
@@ -193,6 +201,7 @@ def main(xlsx, dest):
         for rx, c, t, i in R:
             if rx.search(N): cat, tipo, img = c, t, i; break
         else: sin.append(orig)
+        img = next((f for rx, f in FOTO if rx.search(N)), img)
         if tipo == 'No es producto': print('omitido:', orig); continue
         color = next((c for c, rx in COLORES if rx.search(N)), None)
         marca = next((ALIAS.get(w) or next((m for m in MARCAS if m.upper() == w), None) for w in re.findall(r'[A-Z0-9]+', N)

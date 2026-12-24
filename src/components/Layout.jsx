@@ -30,13 +30,14 @@ function CartBar() {
 }
 
 export default function Layout() {
+  const { pathname } = useLocation()
   const { data } = useAsync(getSettings, [])
   const settings = data || {}
   const wa = settings.contact?.whatsapp
   return (
     <SettingsCtx.Provider value={settings}>
       <Header />
-      <main><Outlet /></main>
+      <main className={pathname === '/' ? undefined : 'tienda'}><Outlet /></main>
       <Footer />
       <CartBar />
       {wa && (

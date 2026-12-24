@@ -40,7 +40,7 @@ export default function Footer() {
         </div>
         <div className="footer__bot">
           <span>© {new Date().getFullYear()} Ferre Vertikal G&L. Todos los derechos reservados.</span>
-          <Link to="/admin">Administración</Link>
+          <span><Link to="/creditos">Créditos de fotos</Link> · <Link to="/admin">Administración</Link></span>
         </div>
       </div>
     </footer>
