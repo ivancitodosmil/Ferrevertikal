@@ -6,6 +6,7 @@ import { listCategories, searchProducts, getCatalogCounts, PAGE_SIZE } from '../
 import { useSettings } from '../components/Layout'
 import ProductCard from '../components/ProductCard'
 import Icon from '../components/Icons'
+import { CAT_FOTOS } from './Home'
 
 const SORTS = { relevancia: 'Más pedidos primero', 'precio-asc': 'Precio: menor a mayor', 'precio-desc': 'Precio: mayor a menor', nombre: 'Nombre A–Z' }
 const MAX_PAGES = Math.floor(1000 / PAGE_SIZE) // Supabase entrega como máximo 1000 filas por consulta
@@ -30,6 +31,7 @@ export default function Catalog() {
   const prods = useAsync(async () => ({ ...(await searchProducts({ category, search, sort, tipo, promo, limit: page * PAGE_SIZE })), key }), [key, page])
   const ref = useReveal([prods.data])
   const current = (cats.data || []).find((c) => c.slug === category)
+  const conFoto = category && !search && CAT_FOTOS.has(category)
   const rows = prods.data?.rows || []
   const total = prods.data?.total ?? 0
   const loading = prods.loading && prods.data?.key !== key // cambió el filtro; con "Mostrar más" se conserva la lista
@@ -46,7 +48,8 @@ export default function Catalog() {
     <section className="section--tight" ref={ref}>
       <div className="wrap">
         <nav className="migas" aria-label="Ruta"><Link to="/">Inicio</Link> / <Link to="/catalogo">Catálogo</Link>{current && <> / <span>{current.name}</span></>}</nav>
-        <div className="titulo">
+        <div className={`titulo ${conFoto ? 'titulo--foto' : ''}`} >
+          {conFoto && <img src={`/images/categorias/${category}.webp`} alt="" width="900" height="900" />}
           <div className="titulo__row"><h2>{search ? `Resultados para “${search}”` : current ? current.name : 'Catálogo'}</h2></div>
           <p className="titulo__lead">{current?.description ? `${current.description}. ` : ''}Precios por unidad de venta. Agrega lo que necesites y te confirmamos stock y fecha de entrega.</p>
         </div>

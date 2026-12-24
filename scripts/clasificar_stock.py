@@ -198,6 +198,8 @@ def main(xlsx, dest):
         marca = next((ALIAS.get(w) or next((m for m in MARCAS if m.upper() == w), None) for w in re.findall(r'[A-Z0-9]+', N)
                       if ALIAS.get(w) or any(m.upper() == w for m in MARCAS)), None)
         unidad = next((u for rx, u in UNID if re.search(rx, N)), 'unidad')
+        # Un costo mayor a $10 no es de un metro: es el rollo completo (o la pieza, si dice "por 6 metros")
+        if unidad == 'metro' and float(r[17] or 0) * IVA > 10: unidad = 'unidad' if re.search(r'POR \d+ METROS', N) else 'rollo'
         nom = nombre_bonito(orig); slug = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFD', nom.lower()).encode('ascii', 'ignore').decode()).strip('-')[:80]
         base, k = slug, 2
         while slug in vistos: slug = f'{base}-{k}'; k += 1

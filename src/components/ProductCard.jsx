@@ -15,6 +15,7 @@ export default function ProductCard({ p }) {
   const [added, setAdded] = useState(false)
   useEffect(() => { if (!added) return; const t = setTimeout(() => setAdded(false), 1400); return () => clearTimeout(t) }, [added])
   const img = p.images?.[0]
+  const quedan = Number(p.stock) >= 1 && Number(p.stock) <= 5 && Number.isInteger(Number(p.stock)) ? Number(p.stock) : 0 // pocas unidades reales en bodega
   const tier = p.volume_tiers?.[0] // primer escalón de precio por volumen, si lo hay
   const onAdd = () => { add(p, 1); flyToCart(ref.current); setAdded(true); toast(`${p.name} agregado`, { to: '/carrito', label: 'Ver carrito' }) }
   return (
@@ -22,7 +23,7 @@ export default function ProductCard({ p }) {
       <Link to={`/producto/${p.slug}`} className="card__img" aria-label={p.name}>
         {img ? <img src={img.url} alt={img.alt || p.name} width="880" height="660" loading="lazy" decoding="async" /> : <div className="card__sinfoto"><Icon name="materiales" size={48} /></div>}
         {p.discount_pct > 0 && <span className="badge">{p.badge || `-${p.discount_pct} %`}</span>}
-        <span className={`stock ${p.stock > 0 ? 'stock--ok' : 'stock--no'}`}>{p.stock > 0 ? 'En stock' : 'Bajo pedido'}</span>
+        <span className={`stock ${p.stock <= 0 ? 'stock--no' : quedan ? 'stock--poco' : 'stock--ok'}`}>{p.stock <= 0 ? 'Bajo pedido' : quedan ? `Quedan ${quedan}` : 'En stock'}</span>
       </Link>
       <div className="card__body">
         <span className="card__cat">{p.category_name}</span>

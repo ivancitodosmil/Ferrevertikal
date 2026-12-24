@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { gsap, ScrollTrigger, useReveal, useParallax, useCounters } from '../hooks/useGsap'
+import { gsap, useReveal, useParallax } from '../hooks/useGsap'
 import { useAsync } from '../hooks/useAsync'
 import { listCategories, searchProducts, getCatalogCounts, listActivePromotions } from '../services/catalog'
 import { useSettings } from '../components/Layout'
@@ -9,6 +9,7 @@ import SearchBox from '../components/SearchBox'
 import Icon from '../components/Icons'
 import MapView from '../components/MapView'
 import Lightbox from '../components/Lightbox'
+import Escena, { Pasos } from '../components/Escena'
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -22,137 +23,58 @@ export default function Home() {
 
   return (
     <>
-      <Hero home={home} nCats={cats.data?.length} nProds={counts.data?.total} />
-      <CategoryStrip cats={cats.data} />
-      <Categories cats={cats.data} counts={counts.data?.categories} />
+      <Hero home={home} nProds={counts.data?.total} products={featured.data} />
+      <Pasos />
+      <Categories cats={cats.data} />
       <Featured products={featured.data} />
       <Marcas />
       <Bodega />
       <Delivery note={home.delivery_note} contact={contact} />
-      <PromoTeaser n={nPromo} promo={(promos.data || [])[0]} />
+      {nPromo > 0 && <PromoTeaser n={nPromo} promo={(promos.data || [])[0]} />}
       <Visit contact={contact} />
     </>
   )
 }
 
-const SLIDES = [
-  { src: '/images/bodega-frente.jpg', cap: 'Bodega principal, materiales de obra' },
-  { src: '/images/camion-carga.jpg', cap: 'Despacho directo a tu obra' },
-  { src: '/images/bodega-hierro.jpg', cap: 'Hierro Adelca en stock' },
-]
-
 /** 3 001 → 3000: cifra redonda para mostrar "3 000+". Nunca baja de los 500 productos que hay en bodega. */
 const redondo = (n) => Math.max(500, Math.floor((n || 0) / 100) * 100)
 
-function Hero({ home, nCats = 8, nProds }) {
-  const ref = useRef(null)
-  const [i, setI] = useState(0)
-  const [paused, setPaused] = useState(() => reduced())
-  useEffect(() => {
-    if (paused) return
-    const t = setInterval(() => setI((n) => (n + 1) % SLIDES.length), 6000)
-    return () => clearInterval(t)
-  }, [paused])
-  useEffect(() => {
-    if (paused || reduced()) return
-    const bar = ref.current?.querySelector('.hero__bar')
-    if (bar) gsap.fromTo(bar, { width: '0%' }, { width: '100%', duration: 6, ease: 'none' })
-  }, [i, paused])
-  useEffect(() => {
-    // Ken Burns: la foto activa hace un zoom lento mientras está en pantalla
-    const img = ref.current?.querySelectorAll('.hero__img img')[i]
-    if (!img || reduced()) return
-    const tw = gsap.fromTo(img, { scale: 1.02 }, { scale: 1.1, duration: 7.5, ease: 'none' })
-    return () => { tw.kill() }
-  }, [i])
-  useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      if (reduced()) return
-      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
-      tl.from('.hero__band', { xPercent: 120, duration: 1.1, ease: 'power4.out' }, 0.1)
-        .from('.hero h1 .l span', { yPercent: 110, duration: 0.9, stagger: 0.12 }, 0.4)
-        .from('.hero p, .hero__cta', { y: 20, autoAlpha: 0, duration: 0.7, stagger: 0.12 }, 0.9)
-        .from('.hero__facts div', { y: 14, autoAlpha: 0, duration: 0.6, stagger: 0.1 }, 1.15)
-    }, ref)
-    return () => ctx.revert()
-  }, [])
-  const facts = useCounters([nCats, nProds])
+const POPULARES = ['Cemento', 'Varilla', 'Pintura', 'Taladro', 'Breaker']
+
+function Hero({ home, nProds, products }) {
   return (
-    <section className="hero" ref={ref}>
-      <div className="hero__img">
-        {SLIDES.map((sl, n) => <img key={sl.src} src={sl.src} alt="" className={n === i ? 'on' : ''} />)}
-      </div>
-      <div className="hero__shade" />
-      <div className="hero__band" aria-hidden="true" />
-      <div className="wrap">
-        <h1>
-          <span className="l"><span>Todo para tu obra,</span></span>
-          <span className="l"><span>en <em>un solo lugar.</em></span></span>
-        </h1>
-        <p>{home.tagline || 'Tu proyecto, nuestro compromiso'}. Cemento, hierro, cubiertas, tubería, eléctricos y herramientas con stock real en bodega. Compra en línea y te lo llevamos a la obra.</p>
-        <div className="hero__cta">
-          <SearchBox id="buscar-hero" className="hero__buscar" placeholder="¿Qué necesitas? Ej. cemento, varilla 12 mm, breaker" buttonLabel="Buscar" />
-          <Link to="/catalogo" className="link link--claro">Ver todo el catálogo</Link>
+    <section className="portada">
+      <div className="wrap portada__in">
+        <div className="portada__txt">
+          <h1>Todo para tu obra, <em>en Loja.</em></h1>
+          <p>{home.tagline || 'Tu proyecto, nuestro compromiso'}. Más de {redondo(nProds).toLocaleString('es-EC')} productos con precio a la vista.</p>
+          <SearchBox id="buscar-hero" className="hero__buscar" placeholder="¿Qué necesitas hoy?" buttonLabel="Buscar" />
+          <div className="portada__pop"><span>Lo más buscado:</span>{POPULARES.map((t) => <Link key={t} to={`/catalogo?q=${encodeURIComponent(t.toLowerCase())}`}>{t}</Link>)}</div>
+          <div className="portada__cta"><Link to="/catalogo" className="btn btn--lg">Ver productos</Link></div>
         </div>
-        <div className="hero__facts" ref={facts}>
-          <div><strong className="num" data-count={nCats}>{nCats}</strong><span>categorías de productos</span></div>
-          <div><strong className="num" data-count={redondo(nProds)} data-suffix="+">{redondo(nProds).toLocaleString('es-EC')}+</strong><span>productos en stock</span></div>
-          <div><strong className="num" data-count="24" data-suffix=" h">24 h</strong><span>entrega en obra</span></div>
-        </div>
+        <Escena products={products} />
       </div>
-      <span className="hero__cap">{SLIDES[i].cap}</span>
-      <div className="hero__ctl" aria-label="Controles de fotos">
-        <button onClick={() => setI((n) => (n - 1 + SLIDES.length) % SLIDES.length)} aria-label="Foto anterior"><Icon name="prev" size={16} /></button>
-        <span className="num">{String(i + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}</span>
-        <button onClick={() => setI((n) => (n + 1) % SLIDES.length)} aria-label="Siguiente foto"><Icon name="next" size={16} /></button>
-        <button onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Reanudar' : 'Pausar'}><Icon name={paused ? 'play' : 'pause'} size={16} /></button>
-      </div>
-      <div className="hero__bar" aria-hidden="true" />
     </section>
   )
 }
 
-/* Franja de accesos rápidos al catálogo (reemplaza la marquesina) */
-function CategoryStrip({ cats }) {
-  return (
-    <div className="strip">
-      <div className="wrap">
-        <span className="strip__t">Ir directo a:</span>
-        <div className="chips">
-          {(cats || []).map((c) => <Link key={c.id} to={`/catalogo/${c.slug}`}>{c.name}</Link>)}
-          <Link to="/promociones" className="chips__promo">Promociones</Link>
-        </div>
-      </div>
-    </div>
-  )
-}
+/* Categorías que tienen foto en public/images/categorias; una nueva creada desde el panel usa su icono */
+export const CAT_FOTOS = new Set(['cemento', 'hierro', 'herramientas', 'materiales-para-obra', 'pinturas', 'electricos', 'plomeria-sanitarios', 'cubiertas', 'tornilleria', 'cerrajeria', 'adhesivos', 'seguridad', 'jardin-hogar'])
 
-/* Foto de portada de cada categoría; si se crea una nueva desde el panel, se usa su icono */
-const CAT_IMG = {
-  cemento: 'saco-cemento', hierro: 'varilla', herramientas: 'taladro', 'materiales-para-obra': 'ladrillo', pinturas: 'galon-pintura-azul',
-  electricos: 'foco', 'plomeria-sanitarios': 'grifo-lavamanos', cubiertas: 'teja', tornilleria: 'tornillo-hex', cerrajeria: 'candado-dorado',
-  adhesivos: 'cartucho-silicon', seguridad: 'casco-amarillo', 'jardin-hogar': 'manguera-verde',
-}
-function Categories({ cats, counts }) {
+function Categories({ cats }) {
   const ref = useReveal([cats])
   return (
     <section className="section" ref={ref}>
       <div className="wrap">
-        <div className="titulo">
-          <div className="titulo__row" data-reveal><h2>Busca por categoría</h2><Link to="/catalogo" className="link">Ver todo el catálogo</Link></div>
-          <p className="titulo__lead" data-reveal>Las mismas secciones de la bodega. Entra a la que necesitas y agrega productos al carrito.</p>
-        </div>
-        <div className="cats">
+        <div className="titulo"><h2>Compra por categoría</h2></div>
+        <div className="mosaico">
           {(cats || []).map((c) => (
-            <Link key={c.id} to={`/catalogo/${c.slug}`} className="cat" data-reveal>
-              {CAT_IMG[c.slug]
-                ? <img className="cat__img" src={`/images/productos/${CAT_IMG[c.slug]}.webp`} alt="" width="880" height="660" loading="lazy" decoding="async" />
-                : <Icon name={c.icon || 'materiales'} size={36} />}
+            <Link key={c.id} to={`/catalogo/${c.slug}`} className="pieza" data-reveal>
+              <span className="pieza__img">{CAT_FOTOS.has(c.slug) ? <img src={`/images/categorias/${c.slug}.webp`} alt="" width="900" height="900" loading="lazy" /> : <Icon name={c.icon || 'materiales'} size={40} />}</span>
               <strong>{c.name}</strong>
-              <small>{c.description}</small>
-              {counts?.[c.slug] > 0 && <span className="cat__n num">{counts[c.slug].toLocaleString('es-EC')} producto{counts[c.slug] === 1 ? '' : 's'}</span>}
             </Link>
           ))}
+          {cats && <Link to="/catalogo" className="pieza pieza--todo" data-reveal><span className="pieza__img"><Icon name="next" size={40} /></span><strong>Ver todo</strong></Link>}
         </div>
       </div>
     </section>
@@ -165,10 +87,10 @@ function Featured({ products }) {
     <section className="section section--concreto" ref={ref}>
       <div className="wrap">
         <div className="titulo">
-          <div className="titulo__row" data-reveal><h2>Los más pedidos</h2><Link to="/catalogo" className="link">Ver catálogo completo</Link></div>
-          <p className="titulo__lead" data-reveal>Lo que más piden maestros y constructores esta semana. Precios por unidad de venta.</p>
+          <div className="titulo__row" data-reveal><h2>Directo de la bodega</h2><Link to="/catalogo" className="link">Ver catálogo completo</Link></div>
+          <p className="titulo__lead" data-reveal>Productos en stock, listos para entregar en tu obra.</p>
         </div>
-        <div className="grid grid--4">
+        <div className="grid grid--4 destacados">
           {(products || []).map((p) => <ProductCard key={p.id} p={p} />)}
         </div>
       </div>
@@ -258,7 +180,6 @@ function Delivery({ note, contact }) {
     if (reduced()) return
     const ctx = gsap.context(() => {
       const sec = ref.current
-      gsap.fromTo('.entrega__truck', { x: -90 }, { x: () => sec.clientWidth - 10, ease: 'none', scrollTrigger: { trigger: sec, start: 'top 85%', end: 'bottom 15%', scrub: 0.8, invalidateOnRefresh: true } })
       const items = sec.querySelectorAll('.entrega__txt > *')
       gsap.set(items, { y: 34 })
       gsap.to(items, { y: 0, duration: 0.9, stagger: 0.12, ease: 'power3.out', scrollTrigger: { trigger: sec, start: 'top 70%', once: true } })
@@ -266,22 +187,16 @@ function Delivery({ note, contact }) {
     return () => ctx.revert()
   }, [])
   return (
-    <section className="section--carbon" ref={ref}>
-      <div className="entrega">
+    <section className="section section--tight" ref={ref}>
+      <div className="wrap entrega">
         <div className="entrega__img" ref={img}><img src="/images/camion-carga.jpg" alt="Camión de Ferre Vertikal cargando varillas en bodega" /></div>
         <div className="entrega__txt">
           <h2>Te lo llevamos a la obra</h2>
           <p>{note || 'Entregamos en obra con nuestros camiones.'} Hierro, cemento, tejas y materiales pesados sin que tengas que moverte del proyecto.</p>
-          <ol className="entrega__pasos">
-            <li><b>1</b><span>Arma tu carrito en la web y paga con tarjeta o pide por WhatsApp.</span></li>
-            <li><b>2</b><span>Te confirmamos precio, stock y fecha de entrega.</span></li>
-            <li><b>3</b><span>Despachamos desde bodega directo a tu obra.</span></li>
-          </ol>
           <div>
             <a className="btn" href={`https://wa.me/${contact.whatsapp || ''}`} target="_blank" rel="noreferrer">Coordinar una entrega</a>
           </div>
         </div>
-        <div className="entrega__ruta" aria-hidden="true"><span className="entrega__truck"><Icon name="truck" size={56} /></span></div>
       </div>
     </section>
   )
