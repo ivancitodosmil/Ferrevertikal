@@ -35,7 +35,7 @@ export const settings = {
   contact: {
     whatsapp: '593997069684', whatsapp_name: 'Mónica', phone: '+593 99 706 9684', email: 'ventas@ferrevertikal.com',
     address: 'Av. 8 de Diciembre, junto a la Clínica Nataly, Loja', hours: 'Lunes a sábado 7:30 – 18:00',
-    instagram: '@ferrevertikal', maps_url: 'https://www.google.com/maps/search/?api=1&query=Ferromarket+Le%C3%B3n+Av.+8+de+Diciembre+Loja', lat: -3.96285, lng: -79.21454,
+    instagram: '@ferrevertikal', maps_url: 'https://www.google.com/maps/search/?api=1&query=Ferromarket+Le%C3%B3n+Av.+8+de+Diciembre+Loja', lat: -3.96412, lng: -79.21370,
   },
   home: {
     tagline: 'Tu proyecto, nuestro compromiso',

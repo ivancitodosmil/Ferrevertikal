@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useSettings } from './Layout'
+import { comoLlegar } from '../lib/orders'
 
 export default function Footer() {
   const { contact = {} } = useSettings()
@@ -31,7 +32,7 @@ export default function Footer() {
           <div>
             <h4>Visítanos</h4>
             <ul>
-              <li>{contact.address}</li>
+              <li><a href={comoLlegar(contact)} target="_blank" rel="noreferrer">{contact.address}</a></li>
               <li>{contact.hours}</li>
               <li>{contact.phone}</li>
               <li>{contact.email}</li>
@@ -39,7 +40,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="footer__bot">
-          <span>© {new Date().getFullYear()} Ferre Vertikal G&L. Todos los derechos reservados.</span>
+          <span>© {Math.max(2027, new Date().getFullYear())} Ferre Vertikal G&L. Todos los derechos reservados.</span>
           <span><Link to="/creditos">Créditos de fotos</Link> · <Link to="/admin">Administración</Link></span>
         </div>
       </div>

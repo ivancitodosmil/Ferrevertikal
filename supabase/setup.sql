@@ -759,8 +759,8 @@ insert into public.site_settings (key, value) values
       'hours', 'Lunes a sábado 7:30 – 18:00',
       'instagram', '@ferrevertikal',
       'maps_url', 'https://www.google.com/maps/search/?api=1&query=Ferromarket+Le%C3%B3n+Av.+8+de+Diciembre+Loja',
-      'lat', -3.96285,
-      'lng', -79.21454
+      'lat', -3.96412,
+      'lng', -79.21370
   )),
   ('home', jsonb_build_object(
       'tagline', 'Tu proyecto, nuestro compromiso',

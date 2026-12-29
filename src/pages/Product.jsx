@@ -115,7 +115,7 @@ export default function Product() {
         {related.data?.length > 0 && (
           <div style={{ marginTop: 64 }}>
             <div className="titulo"><div className="titulo__row"><h2>También en {p.category_name}</h2><Link to={`/catalogo/${p.category_slug}`} className="link">Ver toda la categoría</Link></div></div>
-            <div className="grid grid--4">{related.data.map((x) => <ProductCard key={x.id} p={x} />)}</div>
+            <div className="pcs">{related.data.map((x) => <ProductCard key={x.id} p={x} />)}</div>
           </div>
         )}
       </div>

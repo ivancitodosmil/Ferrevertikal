@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSettings } from '../components/Layout'
 import { sendMessage } from '../services/catalog'
+import { comoLlegar, wazeLink } from '../lib/orders'
 import MapView from '../components/MapView'
 import Icon, { WhatsAppIcon } from '../components/Icons'
 
@@ -43,7 +44,7 @@ export default function Contact() {
                 <span className="ccard__val">{contact.email}</span>
                 <span className="ccard__act">Enviar correo</span>
               </a>
-              <a className="ccard" href={contact.maps_url} target="_blank" rel="noreferrer">
+              <a className="ccard" href={comoLlegar(contact)} target="_blank" rel="noreferrer">
                 <span className="ccard__lbl"><Icon name="pin" size={18} /> Dirección</span>
                 <span className="ccard__val">{contact.address}</span>
                 <span className="ccard__act">Cómo llegar</span>
@@ -81,7 +82,7 @@ export default function Contact() {
             <div className="llegar__txt">
               <h2>Cómo llegar</h2>
               <p className="muted">{contact.address}. Sobre la Av. 8 de Diciembre, con espacio para que entre tu camioneta a cargar directo desde bodega.</p>
-              <div><a className="link" href={contact.maps_url} target="_blank" rel="noreferrer">Abrir en Google Maps</a></div>
+              <div className="row"><a className="btn" href={comoLlegar(contact)} target="_blank" rel="noreferrer"><Icon name="pin" /> Cómo llegar</a><a className="btn btn--outline" href={wazeLink(contact)} target="_blank" rel="noreferrer">Abrir en Waze</a></div>
             </div>
             <div className="mapa-wrap"><MapView lat={Number(contact.lat)} lng={Number(contact.lng)} address={contact.address} height={460} /></div>
           </div>

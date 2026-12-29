@@ -36,6 +36,8 @@ export function CartProvider({ children }) {
       setQty: (id, qty) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, qty: Math.max(1, Math.floor(qty) || 1) } : i))),
       remove: (id) => setItems((cur) => cur.filter((i) => i.id !== id)),
       clear: () => setItems([]),
+      /** Devuelve líneas quitadas (deshacer) sin perder lo que se haya agregado después. */
+      restore: (old) => setItems((cur) => [...old, ...cur.filter((c) => !old.some((o) => o.id === c.id))]),
       /** Refresca precios y escalones por volumen con los datos vigentes del catálogo. */
       sync: (rows) => setItems((cur) => cur.map((i) => {
         const r = (rows || []).find((x) => x.id === i.id)

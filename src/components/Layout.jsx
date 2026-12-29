@@ -5,7 +5,7 @@ import { useAsync } from '../hooks/useAsync'
 import { getSettings } from '../services/catalog'
 import { WhatsAppIcon } from './Icons'
 import { createContext, useContext } from 'react'
-import { DEFAULT_IVA } from '../lib/orders'
+import { DEFAULT_IVA, waLink } from '../lib/orders'
 import { useCart } from '../hooks/useCart'
 import { money } from '../lib/pricing'
 import Icon from './Icons'
@@ -29,6 +29,19 @@ function CartBar() {
   )
 }
 
+/** Botón de WhatsApp siempre a mano. En una ficha, el mensaje ya lleva el enlace del producto. */
+function WhatsAppFlotante({ numero }) {
+  const { pathname } = useLocation()
+  const texto = pathname.startsWith('/producto/')
+    ? `Hola, me interesa este producto: ${window.location.origin}${pathname}`
+    : 'Hola, quiero información de Ferre Vertikal'
+  return (
+    <a className="wa" href={waLink(numero, texto)} target="_blank" rel="noreferrer" aria-label="Escribir por WhatsApp">
+      <WhatsAppIcon />
+    </a>
+  )
+}
+
 export default function Layout() {
   const { pathname } = useLocation()
   const { data } = useAsync(getSettings, [])
@@ -40,11 +53,7 @@ export default function Layout() {
       <main className={pathname === '/' ? undefined : 'tienda'}><Outlet /></main>
       <Footer />
       <CartBar />
-      {wa && (
-        <a className="wa" href={`https://wa.me/${wa}?text=${encodeURIComponent('Hola, quiero información de Ferre Vertikal')}`} target="_blank" rel="noreferrer" aria-label="Escribir por WhatsApp">
-          <WhatsAppIcon />
-        </a>
-      )}
+      {wa && <WhatsAppFlotante numero={wa} />}
     </SettingsCtx.Provider>
   )
 }

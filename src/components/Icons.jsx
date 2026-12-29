@@ -26,6 +26,7 @@ const paths = {
   next:         <><path d="M9 6l6 6-6 6"/></>,
   pause:        <><path d="M9 5v14M15 5v14"/></>,
   play:         <><path d="M8 5l11 7-11 7z"/></>,
+  camera:       <><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></>,
   pin:          <><path d="M12 22s7-7.2 7-12a7 7 0 0 0-14 0c0 4.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></>,
   clock:        <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   mail:         <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></>,

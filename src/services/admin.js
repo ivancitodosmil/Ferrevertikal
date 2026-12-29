@@ -1,3 +1,4 @@
+import { shrinkPhoto } from '../lib/foto'
 import { supabase, BUCKET } from '../lib/supabase'
 import { priceProduct } from '../lib/pricing'
 import * as seed from '../data/seed'
@@ -108,7 +109,8 @@ export async function deleteProduct(id) {
 }
 
 // ----- Imágenes (Storage) -----
-export async function uploadProductImage(productId, file, { isPrimary = false } = {}) {
+export async function uploadProductImage(productId, original, { isPrimary = false } = {}) {
+  const file = await shrinkPhoto(original)
   if (!supabase) {
     const url = URL.createObjectURL(file)
     const img = { id: uid(), product_id: productId, url, path: null, alt: file.name, is_primary: isPrimary, sort_order: demo.images.length }

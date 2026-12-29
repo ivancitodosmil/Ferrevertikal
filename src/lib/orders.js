@@ -51,3 +51,7 @@ export function whatsappMessage(order, ivaPct = DEFAULT_IVA) {
 export const waLink = (number, text) => `https://wa.me/${String(number || '').replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
 
 export const mapsLink = (lat, lng) => `https://www.google.com/maps?q=${lat},${lng}`
+
+/** Abre Google Maps con la ruta desde donde está el cliente hasta la tienda. */
+export const comoLlegar = ({ lat, lng, maps_url } = {}) => (lat != null && lng != null ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : maps_url)
+export const wazeLink = ({ lat, lng }) => `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`

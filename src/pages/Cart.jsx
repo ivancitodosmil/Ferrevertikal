@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../hooks/useCart'
+import { useToast } from '../components/Toast'
 import { money } from '../lib/pricing'
 import { breakdown, newOrderCode, whatsappMessage, waLink, DEFAULT_IVA, DELIVERY } from '../lib/orders'
 import { createOrder, listProductsByIds } from '../services/catalog'
@@ -10,7 +11,9 @@ import { isDemo } from '../lib/supabase'
 import MapPicker from '../components/MapPicker'
 
 export default function Cart() {
-  const { items, total, setQty, remove, clear, sync } = useCart()
+  const { items, total, setQty, remove, clear, restore, sync } = useCart()
+  const toast = useToast()
+  const vaciar = () => { const antes = items; clear(); toast('Vaciaste tu carrito', { label: 'Deshacer', onClick: () => restore(antes) }) }
   const { contact = {}, payments = {} } = useSettings()
   const nav = useNavigate()
   const ivaPct = Number(payments.iva_pct ?? DEFAULT_IVA)
@@ -130,6 +133,7 @@ export default function Cart() {
         <div className="titulo"><div className="titulo__row"><h2>Tu carrito</h2><Link to="/catalogo" className="link">Seguir comprando</Link></div><p className="titulo__lead">Revisa cantidades y elige cómo pedir: por WhatsApp, pagando al recibir o en línea con tarjeta.</p></div>
         <div className="cot">
           <div className="cot__lista">
+            <div className="cot__cab"><span><b className="num">{items.length}</b> {items.length === 1 ? 'producto' : 'productos'}</span><button type="button" onClick={vaciar} disabled={!!busy}><Icon name="trash" size={18} /> Vaciar carrito</button></div>
             <table>
               <thead><tr><th></th><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th><th></th></tr></thead>
               <tbody>

@@ -38,14 +38,15 @@ const ORDER = {
 }
 
 /** Productos visibles con filtros, orden y paginación en el servidor. Devuelve { rows, total }. */
-export async function searchProducts({ category, tipo, search, promo, featured, sort = 'relevancia', limit = PAGE_SIZE, exclude } = {}) {
+export async function searchProducts({ category, tipo, search, promo, featured, sort = 'relevancia', limit = PAGE_SIZE, exclude, marcas = [], min, max, stock, unidad } = {}) {
   const words = searchTerms(search)
   const order = ORDER[sort] || ORDER.relevancia
   if (!supabase) {
     const rows = demoCatalog().filter((p) => {
       const text = normalize(`${p.name} ${p.sku} ${p.brand} ${p.tipo || ''}`)
       return (!category || p.category_slug === category) && (!tipo || p.tipo === tipo) && (!promo || p.discount_pct > 0)
-        && (!featured || p.is_featured) && p.id !== exclude && words.every((w) => text.includes(w))
+        && (!featured || p.is_featured) && p.id !== exclude && (!marcas.length || marcas.includes(p.brand)) && (!min || p.final_price >= min) && (!max || p.final_price <= max)
+        && (!stock || p.stock > 0) && (!unidad || p.unit === unidad) && words.every((w) => text.includes(w))
     }).sort((x, y) => {
       for (const [k, asc] of order) {
         const d = typeof x[k] === 'string' ? x[k].localeCompare(y[k]) : Number(x[k]) - Number(y[k])
@@ -61,6 +62,11 @@ export async function searchProducts({ category, tipo, search, promo, featured, 
   if (promo) q = q.gt('discount_pct', 0)
   if (featured) q = q.eq('is_featured', true)
   if (exclude) q = q.neq('id', exclude)
+  if (marcas.length) q = q.in('brand', marcas)
+  if (min) q = q.gte('final_price', min)
+  if (max) q = q.lte('final_price', max)
+  if (stock) q = q.gt('stock', 0)
+  if (unidad) q = q.eq('unit', unidad)
   for (const w of words) q = q.ilike('search_text', `%${w}%`)
   for (const [k, asc] of order) q = q.order(k, { ascending: asc })
   const { data, error, count } = await q.order('id').range(0, limit - 1)
@@ -85,6 +91,41 @@ export async function getCatalogCounts() {
   }
   Object.values(out.tipos).forEach((l) => l.sort((a, b) => b.n - a.n || a.tipo.localeCompare(b.tipo)))
   return out
+}
+
+/** Marcas y unidades de venta disponibles (para los filtros), de una categoría o de todo el catálogo. */
+const facetCache = {}
+export function getFacets(category = '') {
+  return (facetCache[category] ||= loadFacets(category).catch((e) => { delete facetCache[category]; throw e }))
+}
+async function loadFacets(category) {
+  let rows = []
+  if (!supabase) rows = demoCatalog().filter((p) => !category || p.category_slug === category)
+  else {
+    // Supabase entrega hasta 1000 filas por consulta
+    const page = async (n) => {
+      let q = supabase.from('catalog_public').select('brand, unit').order('id').range(n * 1000, n * 1000 + 999)
+      if (category) q = q.eq('category_slug', category)
+      const { data, error } = await q
+      if (error) throw error
+      return data
+    }
+    for (let n = 0; ; n++) { const d = await page(n); rows.push(...d); if (d.length < 1000) break }
+  }
+  const count = (k) => Object.entries(rows.reduce((m, r) => { if (r[k]) m[r[k]] = (m[r[k]] || 0) + 1; return m }, {})).map(([v, n]) => ({ v, n })).sort((a, b) => b.n - a.n || a.v.localeCompare(b.v))
+  return { marcas: count('brand'), unidades: count('unit') }
+}
+
+/** Productos por su dirección, en el mismo orden pedido (portada). */
+export async function listProductsBySlugs(slugs = []) {
+  let rows
+  if (!supabase) rows = demoCatalog()
+  else {
+    const { data, error } = await supabase.from('catalog_public').select('*').in('slug', slugs)
+    if (error) throw error
+    rows = data
+  }
+  return slugs.map((s) => rows.find((r) => r.slug === s)).filter(Boolean)
 }
 
 /** Productos parecidos: primero del mismo tipo y, si faltan, de la misma categoría. */

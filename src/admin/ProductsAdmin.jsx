@@ -193,7 +193,7 @@ function ProductForm({ initial, categories, onClose }) {
             </div>
             <label className={`dropzone ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); upload([...e.dataTransfer.files]) }}>
               <Icon name="plus" size={28} />
-              <span>Arrastra fotos aquí o haz clic para elegir (JPG, PNG, WebP · máx. 5 MB)</span>
+              <span>Arrastra fotos aquí o haz clic para elegir (JPG, PNG o WebP). Las del celular se ajustan solas.</span>
               <input id="f-files" type="file" accept="image/*" multiple hidden onChange={(e) => upload([...e.target.files])} />
             </label>
             <div className="row">
