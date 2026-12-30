@@ -835,3 +835,5 @@ end $$;
 -- Listo. Verifica con:
 --   select * from public.catalog_public;
 --   select email, role from public.profiles;
+
+-- Correo a los jefes por cada pedido: ejecuta también supabase/aviso-pedidos.sql
