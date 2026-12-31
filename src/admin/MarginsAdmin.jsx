@@ -82,7 +82,7 @@ export default function MarginsAdmin() {
                 <div className="gan__ej num">
                   {bad ? <span className="gan__mal">Pon un número entre 0 y 500</span> : c.example && (<>
                     <span className="gan__nombre">{c.example.name}</span>
-                    <span>Cuesta {money(c.example.cost)} → vendes a <b>{money(price)}</b>{price > Number(c.example.cost) && <em> ganas {money(price - Number(c.example.cost))}</em>}</span>
+                    <span>Cuesta {money(c.example.cost)} → vendes a <b>{money(price)}</b>{price - Number(c.example.cost) >= 0.005 && <em> ganas {money(price - Number(c.example.cost))}</em>}</span>
                   </>)}
                 </div>
               </li>
