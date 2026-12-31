@@ -1,40 +1,67 @@
 import { Link } from 'react-router-dom'
 import { useAsync } from '../hooks/useAsync'
-import { adminListProducts, adminListPromotions, adminListOrders } from '../services/admin'
+import { adminListProducts, adminListPromotions, adminListOrders, adminGetMargins } from '../services/admin'
 import { money } from '../lib/pricing'
-import { MargenChip } from './shared'
+import { PENDING, CHANNEL } from '../lib/orders'
+import { miles, plural } from './shared'
+import Icon from '../components/Icons'
+
+const accesos = [
+  ['/admin/pedidos', 'truck', 'Ver pedidos', 'Escríbele al cliente y despacha'],
+  ['/admin/ganancias', 'percent', 'Cambiar ganancias', 'Sube o baja los precios por categoría'],
+  ['/admin/productos?nuevo=1', 'plus', 'Agregar producto', 'Nombre, costo, precio y foto'],
+  ['/admin/promociones', 'star', 'Crear promoción', 'Descuentos por producto o categoría'],
+]
 
 export default function Dashboard() {
   const prods = useAsync(adminListProducts, [])
   const promos = useAsync(adminListPromotions, [])
   const orders = useAsync(adminListOrders, [])
-  const P = prods.data || []
-  const lowMargin = P.filter((p) => p.is_active && p.price > 0 && p.margin_pct < 15)
-  const lowStock = P.filter((p) => p.is_active && p.stock <= 10)
+  const margins = useAsync(adminGetMargins, [])
+  const P = (prods.data || []).filter((p) => p.is_active)
+  const pend = (orders.data || []).filter((o) => PENDING.includes(o.status))
+  const alCosto = (margins.data?.categories || []).filter((c) => c.products > c.by_hand && !(Number(c.markup_pct) > 0))
+  const agotados = P.filter((p) => p.price > 0 && p.stock <= 0).length
+  const pocos = P.filter((p) => p.stock > 0 && p.stock <= 10)
+  const num = (s, n) => (s.data ? miles(n) : '…')
   return (
     <>
-      <div className="admin__head"><h1>Resumen</h1><Link to="/admin/productos" className="btn btn--sm">Nuevo producto</Link></div>
+      <div className="admin__head"><h1>Inicio</h1></div>
+
+      <section className="panel">
+        <div className="admin__head"><h2>{!orders.data ? 'Pedidos por atender' : pend.length ? `${plural(pend.length, 'pedido', 'pedidos')} por atender` : 'No hay pedidos por atender'}</h2>{pend.length > 0 && <Link className="btn btn--sm" to="/admin/pedidos">Atender pedidos</Link>}</div>
+        {orders.error && <p className="error">No se pudieron cargar los pedidos: {orders.error.message}</p>}
+        {pend.length > 0 ? (
+          <ul className="ini__pedidos">
+            {pend.slice(0, 5).map((o) => <li key={o.id}><Link to="/admin/pedidos"><strong>{o.customer_name}</strong><span>{new Date(o.created_at).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' })}, {CHANNEL[o.channel] || o.channel}</span><b className="num">{money(o.total)}</b></Link></li>)}
+          </ul>
+        ) : orders.data && <p className="muted">Cuando entre uno, aparecerá aquí y llegará al correo.</p>}
+      </section>
+
+      {alCosto.length > 0 && (
+        <section className="ini__alerta">
+          <div><h2>{alCosto.length === 1 ? `${alCosto[0].name} se vende al costo` : `${alCosto.length} categorías se venden al costo`}</h2><p>Todavía no tienen ganancia puesta. Ponla una vez y se calculan todos los precios.</p></div>
+          <Link className="btn btn--carbon" to="/admin/ganancias">Poner ganancia</Link>
+        </section>
+      )}
+
+      <nav className="ini__accesos" aria-label="Accesos rápidos">
+        {accesos.map(([to, icon, t, d]) => <Link key={to} to={to}><Icon name={icon} size={26} /><strong>{t}</strong><span>{d}</span></Link>)}
+      </nav>
+
       <div className="kpis">
-        <div className="kpi"><strong className="num">{P.length.toLocaleString('es-EC')}</strong><span>productos, {P.filter((p) => p.is_active && p.price > 0).length.toLocaleString('es-EC')} a la venta</span></div>
-        <div className="kpi"><strong className="num">{P.filter((p) => p.promotion_id).length}</strong><span>con promoción activa</span></div>
-        <div className="kpi"><strong className="num">{(promos.data || []).filter((p) => p.is_active).length}</strong><span>promociones activas</span></div>
-        <div className="kpi"><strong className="num">{(orders.data || []).filter((o) => ['nuevo', 'pagado', 'pago_por_verificar'].includes(o.status)).length}</strong><span>pedidos por atender</span></div>
-        <div className="kpi"><strong className="num">{money((orders.data || []).filter((o) => ['pagado', 'en_preparacion', 'entregado'].includes(o.status) && o.channel === 'tarjeta').reduce((n, o) => n + Number(o.total), 0))}</strong><span>cobrado con tarjeta</span></div>
+        <Link className="kpi" to="/admin/productos?estado=visibles"><strong className="num">{num(prods, P.filter((p) => p.price > 0).length)}</strong><span>productos a la venta</span></Link>
+        <Link className="kpi" to="/admin/productos?estado=sin-stock"><strong className="num">{num(prods, agotados)}</strong><span>agotados</span></Link>
+        <Link className="kpi" to="/admin/promociones"><strong className="num">{num(promos, (promos.data || []).filter((p) => p.is_active).length)}</strong><span>promociones activas</span></Link>
       </div>
-      <div className="grid grid--2">
-        <div className="panel">
-          <h3>Margen bajo (menos de 15 %){lowMargin.length > 15 ? `: 15 de ${lowMargin.length}` : ''}</h3>
-          {lowMargin.length === 0 ? <p className="muted">Todos los productos tienen margen saludable.</p> : (
-            <table className="tabla"><tbody>{lowMargin.slice(0, 15).map((p) => <tr key={p.id}><td>{p.name}</td><td className="num">{money(p.price)}</td><td><MargenChip v={p.margin_pct} /></td></tr>)}</tbody></table>
-          )}
-        </div>
-        <div className="panel">
-          <h3>Stock bajo (10 o menos){lowStock.length > 15 ? `: 15 de ${lowStock.length}` : ''}</h3>
-          {lowStock.length === 0 ? <p className="muted">Sin alertas de stock.</p> : (
-            <table className="tabla"><tbody>{lowStock.slice(0, 15).map((p) => <tr key={p.id}><td>{p.name}</td><td className="num">{p.stock} {p.unit}</td></tr>)}</tbody></table>
-          )}
-        </div>
-      </div>
+
+      {pocos.length > 0 && (
+        <section className="panel">
+          <h2>Se están acabando</h2>
+          <p className="muted">{plural(pocos.length, 'producto tiene', 'productos tienen')} 10 unidades o menos{pocos.length > 8 ? '. Estos son los de menor cantidad.' : '.'}</p>
+          <table className="tabla"><tbody>{[...pocos].sort((a, b) => a.stock - b.stock).slice(0, 8).map((p) => <tr key={p.id}><td>{p.name}</td><td className="num" style={{ whiteSpace: 'nowrap' }}>{miles(p.stock)} {p.unit}</td></tr>)}</tbody></table>
+        </section>
+      )}
     </>
   )
 }

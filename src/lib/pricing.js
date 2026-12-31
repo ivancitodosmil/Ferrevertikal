@@ -3,6 +3,12 @@
 export const marginPct = (cost, price) =>
   price > 0 ? Math.round(((price - cost) / price) * 10000) / 100 : 0
 
+/** Ganancia sobre el costo (%): cuesta 10 y se vende a 13 → 30. Es la que se usa en el panel al hablar de ganancia. */
+export const markupPct = (cost, price) => (cost > 0 && price > 0 ? Math.round(((price - cost) / cost) * 1000) / 10 : null)
+
+/** Precio de venta con una ganancia sobre el costo. Mismo cálculo que public.price_with_markup. */
+export const salePrice = (cost, markup) => Math.max(0.01, Math.round(Number(cost) * (100 + Number(markup)) + 1e-7) / 100)
+
 /** Cantidad mínima de una promoción: 1 = aplica siempre; > 1 = descuento por volumen. */
 export const minQty = (promo) => Math.max(1, Math.floor(Number(promo?.min_qty) || 1))
 

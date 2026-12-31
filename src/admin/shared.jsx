@@ -1,8 +1,21 @@
+import { markupPct } from '../lib/pricing'
+
 export function MargenChip({ v }) {
   const n = Number(v || 0)
   const cls = n < 15 ? 'margen--bajo' : n < 30 ? 'margen--medio' : 'margen--alto'
   return <span className={`margen num ${cls}`}>{n.toFixed(1)} %</span>
 }
+
+/** Ganancia sobre el costo. Sin costo registrado no se puede calcular. */
+export function GananciaChip({ cost, price }) {
+  const n = markupPct(Number(cost), Number(price))
+  if (n == null) return <span className="muted">—</span>
+  const cls = n < 5 ? 'margen--bajo' : n < 15 ? 'margen--medio' : 'margen--alto'
+  return <span className={`margen num ${cls}`}>{n <= 0 && n > -0.5 ? 'Al costo' : `${n.toLocaleString('es-EC')} %`}</span>
+}
+
+export const miles = (n) => Number(n || 0).toLocaleString('es-EC')
+export const plural = (n, one, many) => `${miles(n)} ${Number(n) === 1 ? one : many}`
 
 export function Modal({ title, onClose, children }) {
   return (

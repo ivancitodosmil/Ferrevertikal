@@ -1,6 +1,7 @@
 import { shrinkPhoto } from '../lib/foto'
 import { supabase, BUCKET } from '../lib/supabase'
-import { priceProduct } from '../lib/pricing'
+import { priceProduct, salePrice } from '../lib/pricing'
+import { PENDING } from '../lib/orders'
 import * as seed from '../data/seed'
 import { searchTerms, normalize } from './catalog'
 
@@ -44,13 +45,13 @@ export async function adminListProducts() {
 export async function adminSearchProducts({ search = '', category = '', estado = '', page = 1, size = 50 } = {}) {
   const words = searchTerms(search)
   if (!supabase) {
-    const rows = (await adminListProducts()).filter((p) => (!category || p.category_id === category)
+    const rows = (await adminListProducts()).filter((p) => (!category || (category === 'sin' ? !p.category_id : p.category_id === category))
       && words.every((w) => normalize(`${p.name} ${p.sku} ${p.brand} ${p.category_name}`).includes(w))
       && (estado !== 'visibles' || p.is_active) && (estado !== 'ocultos' || !p.is_active) && (estado !== 'sin-precio' || !(p.price > 0)) && (estado !== 'sin-stock' || p.stock <= 0))
     return { rows: rows.slice((page - 1) * size, page * size), total: rows.length }
   }
   let q = supabase.from('catalog_admin').select('*', { count: 'exact' })
-  if (category) q = q.eq('category_id', category)
+  if (category) q = category === 'sin' ? q.is('category_id', null) : q.eq('category_id', category)
   if (estado === 'visibles') q = q.eq('is_active', true)
   if (estado === 'ocultos') q = q.eq('is_active', false)
   if (estado === 'sin-precio') q = q.eq('price', 0)
@@ -61,19 +62,59 @@ export async function adminSearchProducts({ search = '', category = '', estado =
   return { rows: data, total: count ?? data.length }
 }
 
-/** Precio = costo × (1 + ganancia); el costo ya incluye IVA. Devuelve cuántos productos cambiaron. */
-export async function setPricesByMarkup({ markup, category, onlyMissing, publish }) {
+// ----- Ganancia por categoría (supabase/margenes.sql) -----
+export const NO_CATEGORY = '00000000-0000-0000-0000-000000000000'
+const demoRuns = []
+const demoMargins = {}
+
+/** { categories: [{ id, name, icon, markup_pct, products, by_hand, no_cost, example }], last_run } */
+export async function adminGetMargins() {
   if (!supabase) {
-    let n = 0
-    demo.products.forEach((p) => {
-      if (!(p.cost > 0) || (category && p.category_id !== category) || (onlyMissing && p.price > 0)) return
-      p.price = Math.round(p.cost * (1 + markup / 100) * 100) / 100
-      if (publish) p.is_active = true
-      n++
-    })
-    return n
+    const categories = [...demo.categories, { id: NO_CATEGORY, name: 'Sin categoría', icon: 'materiales' }].map((c) => {
+      const all = demo.products.filter((p) => (p.category_id || NO_CATEGORY) === c.id)
+      const costed = all.filter((p) => p.cost > 0)
+      return {
+        id: c.id, name: c.name, icon: c.icon, markup_pct: demoMargins[c.id] ?? null, products: costed.length, no_cost: all.length - costed.length,
+        by_hand: costed.filter((p) => p.price > 0 && p.price !== salePrice(p.cost, demoMargins[c.id] || 0)).length, example: costed[0] || null,
+      }
+    }).filter((c) => c.products + c.no_cost > 0)
+    return { categories, last_run: demoRuns[demoRuns.length - 1] || null }
   }
-  const { data, error } = await supabase.rpc('set_prices_by_markup', { p_markup: markup, p_iva: 0, p_category: category || null, p_only_missing: onlyMissing, p_publish: publish })
+  const { data, error } = await supabase.rpc('margins_overview')
+  if (error) throw error
+  return data
+}
+
+/** margins: { "id de categoría": porcentaje }. Devuelve { id, changed }. */
+export async function applyMargins(margins, byHand = false) {
+  if (!supabase) {
+    const items = []
+    demo.products.forEach((p) => {
+      const c = p.category_id || NO_CATEGORY
+      if (margins[c] === undefined || !(p.cost > 0)) return
+      const price = salePrice(p.cost, margins[c])
+      if (price === p.price || !(byHand || !p.price || p.price === salePrice(p.cost, demoMargins[c] || 0))) return
+      items.push([p, p.price, price]); p.price = price
+    })
+    const run = { id: Date.now(), created_at: new Date().toISOString(), changed: items.length, items, prev: { ...demoMargins } }
+    Object.assign(demoMargins, margins); demoRuns.push(run)
+    return run
+  }
+  const { data, error } = await supabase.rpc('apply_margins', { p_margins: margins, p_by_hand: byHand })
+  if (error) throw error
+  return data
+}
+
+/** Devuelve los precios anteriores al último cambio. Regresa cuántos productos volvieron. */
+export async function undoMargins(id) {
+  if (!supabase) {
+    const run = demoRuns.pop()
+    const back = run.items.filter(([p, , price]) => p.price === price)
+    back.forEach(([p, old]) => { p.price = old })
+    Object.keys(demoMargins).forEach((k) => delete demoMargins[k]); Object.assign(demoMargins, run.prev)
+    return back.length
+  }
+  const { data, error } = await supabase.rpc('undo_margins', { p_run: id })
   if (error) throw error
   return data
 }
@@ -219,6 +260,12 @@ export async function adminListOrders() {
   const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
   if (error) throw error
   return data
+}
+export async function countPendingOrders() {
+  if (!supabase) return demo.orders.filter((o) => PENDING.includes(o.status)).length
+  const { count, error } = await supabase.from('orders').select('id', { count: 'exact', head: true }).in('status', PENDING)
+  if (error) throw error
+  return count || 0
 }
 export async function setOrderStatus(id, status) {
   if (!supabase) { const o = demo.orders.find((x) => x.id === id); if (o) o.status = status; return }

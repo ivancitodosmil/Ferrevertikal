@@ -14,6 +14,7 @@ import AdminLayout from './admin/AdminLayout'
 import Login from './admin/Login'
 import Dashboard from './admin/Dashboard'
 import ProductsAdmin from './admin/ProductsAdmin'
+import MarginsAdmin from './admin/MarginsAdmin'
 import CategoriesAdmin from './admin/CategoriesAdmin'
 import PromotionsAdmin from './admin/PromotionsAdmin'
 import OrdersAdmin from './admin/OrdersAdmin'
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="productos" element={<ProductsAdmin />} />
+            <Route path="ganancias" element={<MarginsAdmin />} />
             <Route path="categorias" element={<CategoriesAdmin />} />
             <Route path="promociones" element={<PromotionsAdmin />} />
             <Route path="pedidos" element={<OrdersAdmin />} />

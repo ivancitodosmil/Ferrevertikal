@@ -1,23 +1,56 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAsync } from '../hooks/useAsync'
 import { adminListOrders, setOrderStatus, adminListMessages, setMessageStatus } from '../services/admin'
 import { money } from '../lib/pricing'
-import { ORDER_STATUS, DELIVERY, CHANNEL, mapsLink } from '../lib/orders'
+import { ORDER_STATUS, PENDING, DELIVERY, CHANNEL, mapsLink } from '../lib/orders'
+import { useToast } from '../components/Toast'
+import { WhatsAppIcon } from '../components/Icons'
 
 const CHIP = { nuevo: 'chip--naranja', pendiente_pago: '', pagado: 'chip--ok', pago_por_verificar: 'chip--naranja', pago_fallido: 'chip--no', en_preparacion: 'chip--naranja', entregado: 'chip--ok', cancelado: 'chip--no' }
-const FILTERS = [['todos', 'Todos'], ['nuevo', 'Nuevos'], ['pagado', 'Pagados'], ['pago_por_verificar', 'Por verificar'], ['en_preparacion', 'En preparación'], ['entregado', 'Entregados'], ['mensajes', 'Mensajes de contacto']]
+const FILTERS = [
+  ['atender', 'Por atender', PENDING], ['despachados', 'Despachados', ['entregado']],
+  ['cancelados', 'Cancelados', ['cancelado', 'pago_fallido']], ['todos', 'Todos', null], ['mensajes', 'Mensajes', null],
+]
+// Regla del negocio: se le escribe al cliente y, si confirma, el pedido pasa a despachado (en la base: entregado)
+const NEXT = {
+  nuevo: ['entregado', 'Confirmó, marcar despachado'], pagado: ['entregado', 'Marcar despachado'],
+  pago_por_verificar: ['pagado', 'Ya revisé el pago'], en_preparacion: ['entregado', 'Marcar despachado'],
+}
+const wa = (phone) => { const d = String(phone || '').replace(/\D/g, '').replace(/^0/, '593'); return d.length >= 11 && !/^5930+$/.test(d) ? d : null }
 
 export default function OrdersAdmin() {
   const orders = useAsync(adminListOrders, [])
   const msgs = useAsync(adminListMessages, [])
-  const [filter, setFilter] = useState('todos')
-  const list = (orders.data || []).filter((o) => filter === 'todos' || o.status === filter)
+  const toast = useToast()
+  const [filter, setFilter] = useState('atender')
+  const [err, setErr] = useState(null)
+  const { reload } = orders
+  useEffect(() => {
+    const tick = () => { if (!document.hidden) reload() }
+    const t = setInterval(tick, 60000)
+    window.addEventListener('focus', tick)
+    return () => { clearInterval(t); window.removeEventListener('focus', tick) }
+  }, [reload])
+
+  const states = FILTERS.find(([k]) => k === filter)[2]
+  const list = (orders.data || []).filter((o) => !states || states.includes(o.status))
+  const count = (k, st) => (k === 'mensajes' ? (msgs.data || []).filter((m) => m.status === 'nuevo').length : st ? (orders.data || []).filter((o) => st.includes(o.status)).length : null)
+  const move = async (o, status, undoable = true) => {
+    const before = o.status
+    setErr(null)
+    try {
+      await setOrderStatus(o.id, status)
+      reload(); window.dispatchEvent(new Event('fv:pedidos'))
+      toast(`Pedido de ${o.customer_name}: ${ORDER_STATUS[status].toLowerCase()}`, undoable ? { label: 'Deshacer', onClick: () => move(o, before, false) } : undefined)
+    } catch (ex) { setErr(`No se pudo cambiar el pedido: ${ex.message}`) }
+  }
   return (
     <>
       <div className="admin__head"><h1>Pedidos</h1></div>
-      <div className="chips" style={{ marginBottom: 16 }}>
-        {FILTERS.map(([k, l]) => <a key={k} href="#" className={filter === k ? 'active' : ''} onClick={(e) => { e.preventDefault(); setFilter(k) }}>{l} {k === 'mensajes' ? `(${(msgs.data || []).filter((m) => m.status === 'nuevo').length})` : k !== 'todos' && `(${(orders.data || []).filter((o) => o.status === k).length})`}</a>)}
+      <div className="filtros" role="group" aria-label="Filtrar pedidos">
+        {FILTERS.map(([k, l, st]) => { const n = count(k, st); return <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}{n > 0 && <b>{n}</b>}</button> })}
       </div>
+      {(err || orders.error) && <p className="error">{err || `No se pudieron cargar los pedidos: ${orders.error.message}`}</p>}
       {filter === 'mensajes' && (
         <div style={{ display: 'grid', gap: 14 }}>
           {(msgs.data || []).map((m) => (
@@ -39,12 +72,10 @@ export default function OrdersAdmin() {
             <div className="admin__head" style={{ marginBottom: 0 }}>
               <div>
                 <strong className="num">{o.code}</strong> <span className={`chip ${CHIP[o.status] || ''}`}>{ORDER_STATUS[o.status] || o.status}</span> <span className="chip">{CHANNEL[o.channel] || o.channel}</span><br />
-                <strong>{o.customer_name}</strong> · {o.phone} {o.email && `· ${o.email}`}<br />
+                <strong>{o.customer_name}</strong> · {o.phone || 'sin teléfono'} {o.email && `· ${o.email}`}<br />
                 <small className="muted">{new Date(o.created_at).toLocaleString('es-EC')} · {DELIVERY[o.delivery]}{o.address ? `: ${o.address}` : ''}{o.delivery_lat != null && <> · <a href={mapsLink(o.delivery_lat, o.delivery_lng)} target="_blank" rel="noreferrer"><b>Ver punto de entrega en Google Maps</b></a></>}</small>
               </div>
-              <select id={`s-${o.id}`} value={o.status} onChange={async (e) => { await setOrderStatus(o.id, e.target.value); orders.reload() }} style={{ padding: 8, border: '1.5px solid var(--linea)', borderRadius: 8 }}>
-                {Object.entries(ORDER_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
+              <strong className="ped__total num">{money(o.total)}</strong>
             </div>
             {o.notes && <p className="aviso">{o.notes}</p>}
             {o.payment && (
@@ -61,10 +92,17 @@ export default function OrdersAdmin() {
               </>)}
               <tr><td colSpan="3" style={{ textAlign: 'right' }}><strong>Total</strong></td><td className="num"><strong>{money(o.total)}</strong></td></tr>
             </tbody></table>
-            <a className="btn btn--sm" style={{ justifySelf: 'start' }} href={`https://wa.me/${String(o.phone).replace(/\D/g, '').replace(/^0/, '593')}?text=${encodeURIComponent(`Hola ${o.customer_name}, te escribimos de Ferre Vertikal por tu pedido ${o.code}.`)}`} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>
+            <div className="ped__acc">
+              {wa(o.phone) && <a className="btn btn--wa" href={`https://wa.me/${wa(o.phone)}?text=${encodeURIComponent(`Hola ${o.customer_name}, te escribimos de Ferre Vertikal por tu pedido ${o.code}.`)}`} target="_blank" rel="noreferrer"><WhatsAppIcon />Escribir al cliente</a>}
+              {NEXT[o.status] && <button className="btn" onClick={() => move(o, NEXT[o.status][0])}>{NEXT[o.status][1]}</button>}
+              {!['entregado', 'cancelado'].includes(o.status) && <button className="btn btn--outline" onClick={() => move(o, 'cancelado')}>{o.status === 'nuevo' ? 'No confirmó, cancelar' : 'Cancelar pedido'}</button>}
+              <label className="ped__estado">Otro estado<select value={o.status} onChange={(e) => move(o, e.target.value)}>
+                {Object.entries(ORDER_STATUS).filter(([k]) => k !== 'en_preparacion' || o.status === k).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select></label>
+            </div>
           </div>
         ))}
-        {orders.data && list.length === 0 && <p className="estado">No hay pedidos en esta vista.</p>}
+        {orders.data && list.length === 0 && <p className="estado">{filter === 'atender' ? 'Todo al día: no hay pedidos por atender.' : 'No hay pedidos en esta lista.'}</p>}
       </div>}
     </>
   )

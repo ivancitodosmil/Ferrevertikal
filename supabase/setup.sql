@@ -837,3 +837,4 @@ end $$;
 --   select email, role from public.profiles;
 
 -- Correo a los jefes por cada pedido: ejecuta también supabase/aviso-pedidos.sql
+-- Ganancia por categoría (panel → Ganancias): ejecuta también supabase/margenes.sql

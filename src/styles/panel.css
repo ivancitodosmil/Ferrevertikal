@@ -1,0 +1,120 @@
+/* ---------------- Panel de administración ---------------- */
+.admin__side { gap: 18px; overflow-y: auto; grid-template-rows: auto 1fr auto; align-content: stretch; }
+.admin__logo { background: #fff; border-radius: 12px; padding: 10px 14px; display: block; }
+.admin__logo img { height: 44px; width: auto; }
+.admin__nav { align-content: start; gap: 4px; }
+.admin__nav a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 10px; font-weight: 600; }
+.admin__nav a svg { flex: none; }
+.admin__nav a:hover { background: #353940; }
+.admin__nav a.active { background: #f26a1b; color: #1b1d21; }
+.admin__num { margin-left: auto; min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #f26a1b; color: #1b1d21; font-size: 0.8rem; text-align: center; }
+.admin__nav a.active .admin__num { background: #1b1d21; color: #fff; }
+.admin__nav a.admin__tienda { color: #ffb37f; margin-top: 8px; }
+.admin__user small { display: block; color: #a3a9b3; }
+.admin__salir { justify-self: start; min-height: 44px; color: #d7d9dc; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.admin__salir:hover { color: #fff; }
+.admin :focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+.admin__side :focus-visible { outline-color: #fff; }
+.admin__main { max-width: 1280px; }
+.admin__intro { max-width: 62ch; color: var(--acero); margin: -12px 0 0; }
+.admin h2 { font-size: 1.2rem; }
+.aviso--ok { background: color-mix(in srgb, var(--ok) 14%, var(--superficie)); color: color-mix(in srgb, var(--ok) 75%, var(--tinta)); font-weight: 600; }
+.enlace { color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; text-align: left; }
+
+/* Inicio */
+.ini__pedidos { list-style: none; margin: 0; padding: 0; display: grid; }
+.ini__pedidos li + li { border-top: 1px solid var(--linea); }
+.ini__pedidos a { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 8px; border-radius: 8px; }
+.ini__pedidos a:hover { background: var(--superficie-2); }
+.ini__pedidos span { grid-row: 2; color: var(--acero); font-size: 0.88rem; }
+.ini__pedidos b { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 1.1rem; }
+.ini__alerta { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap; padding: 20px; border-radius: var(--radius); background: #f26a1b; color: #1b1d21; }
+.ini__alerta p { margin: 4px 0 0; }
+.ini__accesos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.ini__accesos a { display: grid; gap: 4px; align-content: start; padding: 18px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radius); transition: border-color 0.15s; }
+.ini__accesos a:hover, a.kpi:hover { border-color: var(--naranja); }
+.ini__accesos svg { color: var(--naranja); margin-bottom: 6px; }
+.ini__accesos span { color: var(--acero); font-size: 0.88rem; }
+.admin .kpi { border-top-width: 1px; }
+
+/* Pedidos */
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; }
+.filtros button { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--linea); background: var(--superficie); font-weight: 600; font-size: 0.92rem; }
+.filtros button:hover { border-color: var(--tinta); }
+.filtros button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--superficie); }
+.filtros b { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #f26a1b; color: #1b1d21; font-size: 0.82rem; }
+.ped__total { font-size: 1.5rem; }
+.ped__acc { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ped__estado { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--acero); font-size: 0.86rem; }
+.ped__estado select { min-height: 44px; padding: 8px 10px; border: 1.5px solid var(--linea); border-radius: 8px; background: var(--superficie); color: var(--tinta); }
+
+.tabla--prod img { min-width: 52px; max-width: none; border-radius: 6px; }
+
+/* Ganancias */
+.gan__todas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-weight: 600; }
+.gan__pct { position: relative; display: inline-block; }
+.gan__pct input { width: 104px; height: 48px; padding: 0 34px 0 12px; border: 1.5px solid var(--linea); border-radius: 10px; background: var(--superficie); color: var(--tinta); font-size: 1.15rem; font-weight: 700; text-align: right; appearance: textfield; -moz-appearance: textfield; }
+.gan__pct input::-webkit-inner-spin-button, .gan__pct input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.gan__pct input:focus { outline: none; border-color: var(--naranja); box-shadow: 0 0 0 3px color-mix(in srgb, var(--naranja) 25%, transparent); }
+.gan__pct input[aria-invalid="true"] { border-color: var(--alerta); }
+.gan__pct i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--acero); pointer-events: none; }
+.gan { list-style: none; margin: 0; padding: 0; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radius); overflow: hidden; }
+.gan__fila { display: grid; grid-template-columns: 44px minmax(190px, 1fr) auto minmax(230px, 1fr); gap: 8px 18px; align-items: center; padding: 14px 18px; }
+.gan__fila + .gan__fila { border-top: 1px solid var(--linea); }
+.gan__fila.is-new { background: var(--naranja-suave); }
+.gan__ico { width: 44px; height: 44px; border-radius: 10px; background: var(--concreto); display: grid; place-items: center; }
+.gan__cat { display: grid; gap: 2px; min-width: 0; }
+.gan__cat small { color: var(--acero); font-size: 0.86rem; }
+.gan__fila.is-new small, .gan__fila.is-new .gan__ej { color: var(--tinta); }
+.gan__cat small a { text-decoration: underline; text-underline-offset: 2px; }
+.gan__costo { color: var(--alerta); }
+.gan__ctl { display: flex; align-items: center; gap: 6px; }
+.gan__ctl > button { width: 44px; height: 48px; border-radius: 10px; border: 1.5px solid var(--linea); background: var(--superficie); color: var(--tinta); font-size: 1.3rem; font-weight: 700; }
+.gan__ctl > button:hover { border-color: var(--tinta); }
+.gan__ej { display: grid; gap: 2px; font-size: 0.9rem; color: var(--acero); min-width: 0; }
+.gan__ej b { color: var(--tinta); font-size: 1.02rem; }
+.gan__ej em { font-style: normal; font-weight: 700; color: var(--ok); }
+.gan__fila.is-new em { color: color-mix(in srgb, var(--ok) 80%, var(--tinta)); }
+.gan__nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; }
+.gan__mal { color: var(--alerta); font-weight: 700; }
+.gan__ultimo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--acero); }
+.gan__barra { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; border-radius: 16px; background: #1b1d21; color: #fff; box-shadow: var(--sombra); }
+.gan__barra span { display: grid; margin-right: auto; }
+.gan__barra small { color: #c3c7cd; }
+
+@media (max-width: 1100px) {
+  .gan__fila { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .gan__ej { grid-column: 2 / -1; }
+}
+@media (max-width: 860px) {
+  .admin { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .admin__side { position: static; height: auto; padding: 12px 16px; gap: 12px; grid-template: "logo user" auto "nav nav" auto / auto 1fr; }
+  .admin__logo { grid-area: logo; padding: 6px 10px; } .admin__logo img { height: 34px; }
+  .admin__user { grid-area: user; margin: 0; justify-items: end; align-content: center; text-align: right; }
+  .admin__user > span { display: none; } .admin__salir { justify-self: end; }
+  .admin__nav { grid-area: nav; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .admin__nav a, .admin__nav a.admin__tienda { position: relative; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 8px 2px; min-height: 60px; font-size: 0.75rem; text-align: center; }
+  .admin__num { position: absolute; top: 4px; left: calc(50% + 6px); margin: 0; min-width: 20px; padding: 1px 5px; font-size: 0.72rem; }
+}
+@media (max-width: 720px) {
+  .admin .toolbar__ctl { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .admin .toolbar__ctl > * { width: 100%; min-width: 0; min-height: 44px; } .admin .toolbar__q { grid-column: 1 / -1; }
+  .tabla--prod, .tabla--prod tbody { display: block; } .tabla--prod thead, .tabla--prod .solo-pc { display: none; }
+  .tabla--prod tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; padding: 16px 0; border-bottom: 1px solid var(--linea); }
+  .tabla--prod td { padding: 0; border: 0; min-width: 0; } .tabla--prod tr:hover td { background: none; }
+  .tabla--prod td[data-t]::before { content: attr(data-t); display: block; color: var(--acero); font-size: 0.75rem; }
+  .tabla--prod td:nth-child(1) { display: none; } .tabla--prod td:nth-child(2), .tabla--prod td:last-child { grid-column: 1 / -1; }
+  .tabla--prod td:nth-child(2) { overflow-wrap: anywhere; }
+  .tabla--prod .acciones { justify-content: flex-start; } .tabla--prod .acciones .btn { min-width: 56px; }
+}
+@media (max-width: 560px) {
+  .gan__fila { grid-template-columns: 40px minmax(0, 1fr); padding: 16px 14px; gap: 10px 12px; }
+  .gan__ico { width: 40px; height: 40px; align-self: start; }
+  .gan__ctl { grid-column: 1 / -1; } .gan__ctl .gan__pct { flex: 1; } .gan__ctl .gan__pct input { width: 100%; text-align: center; padding: 0 34px; }
+  .gan__ej { grid-column: 1 / -1; }
+  .gan__barra { flex-wrap: wrap; padding: 12px 14px; bottom: 10px; } .gan__barra span { width: 100%; } .gan__barra .btn { flex: 1; }
+  .gan__tabla { font-size: 0.86rem; }
+  .ped__acc .btn { width: 100%; } .ped__estado { margin: 0; width: 100%; } .ped__estado select { flex: 1; }
+  .ini__accesos { grid-template-columns: 1fr 1fr; gap: 10px; } .ini__accesos a { padding: 14px; }
+  .admin .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .admin .kpi { padding: 12px; align-content: start; } .admin .kpi strong { font-size: 1.4rem; } .admin .kpi span { font-size: 0.8rem; }
+  .modal__box { padding: 18px; }
+}

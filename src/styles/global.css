@@ -615,7 +615,6 @@ a.ccard:hover { transform: translateY(-3px); box-shadow: var(--sombra); border-c
 .preview { display: grid; gap: 8px; font-size: 0.9rem; }
 .preview table { width: 100%; border-collapse: collapse; }
 .preview td, .preview th { padding: 6px 8px; border-bottom: 1px solid var(--linea); text-align: left; }
-@media (max-width: 860px) { .admin { grid-template-columns: 1fr; } .admin__side { position: static; height: auto; } .admin__nav { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }

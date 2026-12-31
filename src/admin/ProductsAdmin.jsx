@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAsync } from '../hooks/useAsync'
-import { adminSearchProducts, setPricesByMarkup, adminListCategories, saveProduct, deleteProduct, uploadProductImage, addImageByUrl, setPrimaryImage, deleteImage } from '../services/admin'
-import { money, marginPct } from '../lib/pricing'
-import { MargenChip, Modal, Confirm } from './shared'
+import { adminSearchProducts, adminGetMargins, NO_CATEGORY, adminListCategories, saveProduct, deleteProduct, uploadProductImage, addImageByUrl, setPrimaryImage, deleteImage } from '../services/admin'
+import { money, salePrice } from '../lib/pricing'
+import { GananciaChip, Modal, Confirm } from './shared'
 import Icon from '../components/Icons'
 
 const empty = { name: '', sku: '', brand: '', category_id: '', unit: 'unidad', cost: '', price: '', stock: 0, description: '', is_active: true, is_featured: false }
@@ -10,12 +11,13 @@ const empty = { name: '', sku: '', brand: '', category_id: '', unit: 'unidad', c
 const SIZE = 50
 
 export default function ProductsAdmin() {
-  const [f, setF] = useState({ search: '', category: '', estado: '', page: 1 })
-  const [pricing, setPricing] = useState(false)
+  const [params] = useSearchParams()
+  const [f, setF] = useState({ search: '', category: params.get('categoria') || '', estado: params.get('estado') || '', page: 1 })
   const filter = (k) => (e) => { const v = e.target.value; setF((s) => ({ ...s, [k]: v, page: 1 })) }
   const prods = useAsync(() => adminSearchProducts({ ...f, size: SIZE }), [f])
   const cats = useAsync(adminListCategories, [])
-  const [editing, setEditing] = useState(null)   // null | {} | producto
+  const margins = useAsync(() => adminGetMargins().catch(() => null), [])   // sin margenes.sql la pantalla sigue funcionando
+  const [editing, setEditing] = useState(params.get('nuevo') ? { ...empty } : null)   // null | {} | producto
   const [confirm, setConfirm] = useState(null)
   const [q, setQ] = useState('')
   useEffect(() => { const t = setTimeout(() => setF((s) => (s.search === q ? s : { ...s, search: q, page: 1 })), 300); return () => clearTimeout(t) }, [q])
@@ -28,34 +30,34 @@ export default function ProductsAdmin() {
       <div className="admin__head">
         <h1>Productos</h1>
         <div className="row">
-          <button className="btn btn--outline btn--sm" onClick={() => setPricing(true)}>Poner precios por ganancia</button>
+          <Link className="btn btn--outline btn--sm" to="/admin/ganancias">Ganancia por categoría</Link>
           <button className="btn btn--sm" onClick={() => setEditing({ ...empty })}>Nuevo producto</button>
         </div>
       </div>
       <div className="toolbar">
         <div className="toolbar__ctl">
           <input id="p-buscar" type="search" className="toolbar__q" placeholder="Nombre, código o marca" aria-label="Buscar producto" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select aria-label="Categoría" value={f.category} onChange={filter('category')}><option value="">Todas las categorías</option>{(cats.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <select aria-label="Categoría" value={f.category} onChange={filter('category')}><option value="">Todas las categorías</option>{(cats.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="sin">Sin categoría</option></select>
           <select aria-label="Estado" value={f.estado} onChange={filter('estado')}><option value="">Todos los estados</option><option value="visibles">Visibles</option><option value="ocultos">Ocultos</option><option value="sin-precio">Sin precio</option><option value="sin-stock">Sin stock</option></select>
         </div>
         <span className="toolbar__count num"><b>{total.toLocaleString('es-EC')}</b> productos</span>
       </div>
       <div className="panel tabla-scroll">
         {prods.error && <p className="error">{String(prods.error.message)}</p>}
-        <table className="tabla">
-          <thead><tr><th></th><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Margen</th><th>Precio final</th><th>Stock</th><th>Estado</th><th></th></tr></thead>
+        <table className="tabla tabla--prod">
+          <thead><tr><th></th><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Ganancia</th><th>Con promoción</th><th>Stock</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             {rows.map((p) => (
               <tr key={p.id}>
                 <td>{p.images?.[0] ? <img src={p.images[0].url} alt="" /> : <div style={{ width: 52, height: 40, background: 'var(--concreto)' }} />}</td>
                 <td><strong>{p.name}</strong><br /><small className="muted">{p.sku} {p.brand && `· ${p.brand}`}</small></td>
-                <td>{p.category_name}</td>
-                <td className="num">{money(p.cost)}</td>
-                <td className="num">{money(p.price)}</td>
-                <td><MargenChip v={p.margin_pct} /></td>
-                <td className="num">{p.promotion_id ? <><strong>{money(p.final_price)}</strong><br /><span className="chip chip--naranja">{p.badge || p.promotion_name}</span></> : <span className="muted">—</span>}</td>
-                <td className="num">{p.stock}</td>
-                <td>{p.is_active && p.price > 0 ? <span className="chip chip--ok">Activo</span> : p.is_active ? <span className="chip chip--no">Falta precio</span> : <span className="chip chip--no">Oculto</span>} {p.is_featured && <span className="chip">Destacado</span>}</td>
+                <td data-t="Categoría">{p.category_name || 'Sin categoría'}</td>
+                <td className="num" data-t="Costo">{money(p.cost)}</td>
+                <td className="num" data-t="Precio"><strong>{money(p.price)}</strong></td>
+                <td data-t="Ganancia"><GananciaChip cost={p.cost} price={p.price} /></td>
+                <td className={`num ${p.promotion_id ? '' : 'solo-pc'}`} data-t="Con promoción">{p.promotion_id ? <><strong>{money(p.final_price)}</strong><br /><span className="chip chip--naranja">{p.badge || p.promotion_name}</span></> : <span className="muted">—</span>}</td>
+                <td className="num" data-t="Stock">{p.stock}</td>
+                <td data-t="Estado">{p.is_active && p.price > 0 ? <span className="chip chip--ok">Activo</span> : p.is_active ? <span className="chip chip--no">Falta precio</span> : <span className="chip chip--no">Oculto</span>} {p.is_featured && <span className="chip">Destacado</span>}</td>
                 <td><div className="acciones">
                   <button className="btn btn--outline btn--sm btn--icon" onClick={() => setEditing(p)} aria-label="Editar"><Icon name="edit" size={16} /></button>
                   <button className="btn btn--outline btn--sm btn--icon" onClick={() => setConfirm(p)} aria-label="Eliminar"><Icon name="trash" size={16} /></button>
@@ -73,52 +75,13 @@ export default function ProductsAdmin() {
           </div>
         )}
       </div>
-      {pricing && <PricingForm categories={cats.data || []} initialCategory={f.category} onClose={(changed) => { setPricing(false); if (changed) prods.reload() }} />}
-      {editing && <ProductForm initial={editing} categories={cats.data || []} onClose={() => { setEditing(null); prods.reload() }} />}
+      {editing && <ProductForm initial={editing} categories={cats.data || []} margins={margins.data?.categories || []} onClose={() => { setEditing(null); prods.reload() }} />}
       {confirm && <Confirm text={`¿Eliminar "${confirm.name}" y sus imágenes?`} onNo={() => setConfirm(null)} onYes={async () => { await deleteProduct(confirm.id); setConfirm(null); prods.reload() }} />}
     </>
   )
 }
 
-/** Pone precio de venta a muchos productos a la vez a partir del costo (que se guarda con IVA). */
-function PricingForm({ categories, initialCategory, onClose }) {
-  const [v, setV] = useState({ markup: '', category: initialCategory, onlyMissing: true, publish: true })
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(null)
-  const [done, setDone] = useState(null)
-  const set = (k) => (e) => { const x = e.target.type === 'checkbox' ? e.target.checked : e.target.value; setV((s) => ({ ...s, [k]: x })) }
-  const markup = Number(v.markup)
-  const ok = v.markup !== '' && markup >= 0 && markup <= 500
-  const ejemplo = Math.round(10 * (1 + markup / 100) * 100) / 100
-  const save = async (e) => {
-    e.preventDefault(); if (!ok) return
-    setBusy(true); setErr(null)
-    try { setDone(await setPricesByMarkup({ ...v, markup })) } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
-  }
-  return (
-    <Modal title="Poner precios por ganancia" onClose={() => onClose(done != null)}>
-      {done != null ? (<>
-        <p><b className="num">{done.toLocaleString('es-EC')}</b> producto{done === 1 ? '' : 's'} con precio nuevo{v.publish ? ' y a la venta en la web' : '. Siguen ocultos hasta que los marques como visibles'}.</p>
-        <div className="row"><button className="btn" onClick={() => onClose(true)}>Listo</button></div>
-      </>) : (
-        <form onSubmit={save} style={{ display: 'grid', gap: 16 }}>
-          <div className="form-grid">
-            <label className="campo">Ganancia sobre el costo (%)<input id="g-markup" type="number" min="0" max="500" step="0.1" required autoFocus value={v.markup} onChange={set('markup')} placeholder="Ej.: 30" /><small>Los costos ya incluyen IVA.</small></label>
-            <label className="campo">Productos<select id="g-cat" value={v.category} onChange={set('category')}><option value="">Todas las categorías</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-            <label className="campo campo--check full"><input id="g-missing" type="checkbox" checked={v.onlyMissing} onChange={set('onlyMissing')} />Solo los que todavía no tienen precio</label>
-            <label className="campo campo--check full"><input id="g-publish" type="checkbox" checked={v.publish} onChange={set('publish')} />Mostrarlos en la web al terminar</label>
-          </div>
-          {ok && <p className="aviso num">Un producto que cuesta {money(10)} se venderá en <b>{money(ejemplo)}</b>.</p>}
-          {!v.onlyMissing && <p className="error">También se reemplazarán los precios que ya pusiste a mano{v.category ? ' en esta categoría' : ''}.</p>}
-          {err && <p className="error">{err}</p>}
-          <div className="row"><button className="btn" disabled={busy || !ok}>{busy ? 'Calculando…' : 'Poner precios'}</button></div>
-        </form>
-      )}
-    </Modal>
-  )
-}
-
-function ProductForm({ initial, categories, onClose }) {
+function ProductForm({ initial, categories, margins, onClose }) {
   const [v, setV] = useState({ ...empty, ...initial })
   const [images, setImages] = useState(initial.images || [])
   const [busy, setBusy] = useState(false)
@@ -126,7 +89,19 @@ function ProductForm({ initial, categories, onClose }) {
   const [over, setOver] = useState(false)
   const [url, setUrl] = useState('')
   const set = (k) => (e) => setV((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
-  const margin = marginPct(Number(v.cost || 0), Number(v.price || 0))
+  // Precio que sale de la ganancia de la categoría. Al cambiar el costo o la categoría, el precio lo sigue
+  // salvo que se haya puesto a mano.
+  const auto = (s) => {
+    const m = margins.find((c) => c.id === (s.category_id || NO_CATEGORY))?.markup_pct
+    return m == null || !(Number(s.cost) > 0) ? null : { pct: Number(m), price: salePrice(s.cost, m) }
+  }
+  const setAuto = (k) => (e) => setV((s) => {
+    const next = { ...s, [k]: e.target.value }
+    const was = auto(s), now = auto(next)
+    const follows = s.price === '' || Number(s.price) === 0 || (was && Number(s.price) === was.price)
+    return follows && now ? { ...next, price: now.price } : next
+  })
+  const sug = auto(v)
 
   const save = async (e) => {
     e.preventDefault(); setBusy(true); setErr(null)
@@ -160,10 +135,10 @@ function ProductForm({ initial, categories, onClose }) {
           <label className="campo full">Nombre<input id="f-name" required value={v.name} onChange={set('name')} /></label>
           <label className="campo">Código / SKU<input id="f-sku" value={v.sku || ''} onChange={set('sku')} /></label>
           <label className="campo">Marca<input id="f-brand" value={v.brand || ''} onChange={set('brand')} /></label>
-          <label className="campo">Categoría<select id="f-cat" value={v.category_id || ''} onChange={set('category_id')}><option value="">Sin categoría</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label className="campo">Categoría<select id="f-cat" value={v.category_id || ''} onChange={setAuto('category_id')}><option value="">Sin categoría</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label className="campo">Unidad de venta<input id="f-unit" value={v.unit} onChange={set('unit')} placeholder="unidad, saco, quintal, metro…" /></label>
-          <label className="campo">Costo (USD)<input id="f-cost" type="number" step="any" min="0" value={v.cost} onChange={set('cost')} /><small>Lo que te cuesta, con IVA. Nunca se muestra al público.</small></label>
-          <label className="campo">Precio de venta (USD)<input id="f-price" type="number" step="0.01" min="0" required value={v.price} onChange={set('price')} /><small>Margen: <MargenChip v={margin} /></small></label>
+          <label className="campo">Costo (USD)<input id="f-cost" type="number" step="any" min="0" value={v.cost} onChange={setAuto('cost')} /><small>Lo que te cuesta, con IVA. Nunca se muestra al público.</small></label>
+          <label className="campo">Precio de venta (USD)<input id="f-price" type="number" step="0.01" min="0" required value={v.price} onChange={set('price')} /><small>Ganancia: <GananciaChip cost={v.cost} price={v.price} />{sug && Number(v.price) !== sug.price && <> · <button type="button" className="enlace" onClick={() => setV((s) => ({ ...s, price: sug.price }))}>Usar {money(sug.price)} (con {sug.pct} % de la categoría)</button></>}</small></label>
           <label className="campo">Stock<input id="f-stock" type="number" min="0" step="any" value={v.stock} onChange={set('stock')} /></label>
           <label className="campo full">Descripción<textarea id="f-desc" rows="3" value={v.description || ''} onChange={set('description')} /></label>
           <label className="campo campo--check"><input id="f-active" type="checkbox" checked={!!v.is_active} onChange={set('is_active')} />Visible en la web</label>

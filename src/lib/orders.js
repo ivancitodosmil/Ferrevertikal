@@ -24,9 +24,12 @@ export const DELIVERY = { retiro: 'Retiro en bodega', entrega: 'Entrega en obra'
 /** Canal por el que entró el pedido. */
 export const CHANNEL = { whatsapp: 'WhatsApp', tarjeta: 'Tarjeta', contraentrega: 'Pago al recibir' }
 
+/** Estados que esperan que alguien de la tienda haga algo. */
+export const PENDING = ['nuevo', 'pagado', 'pago_por_verificar', 'en_preparacion']
+
 export const ORDER_STATUS = {
   nuevo: 'Nuevo', pendiente_pago: 'Pendiente de pago', pagado: 'Pagado', pago_por_verificar: 'Pago por verificar',
-  pago_fallido: 'Pago rechazado', en_preparacion: 'En preparación', entregado: 'Entregado', cancelado: 'Cancelado',
+  pago_fallido: 'Pago rechazado', en_preparacion: 'En preparación', entregado: 'Despachado', cancelado: 'Cancelado',
 }
 
 /** Mensaje de WhatsApp con el detalle del pedido. */
