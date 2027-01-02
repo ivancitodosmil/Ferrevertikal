@@ -12,6 +12,12 @@ const TITULO = {
   no_claro: () => 'No alcanzamos a ver qué producto es',
 }
 
+const SIN_CAMARA = {
+  NotAllowedError: 'El navegador no dio permiso para usar la cámara. Actívalo en el candado junto a la dirección de la página y vuelve a intentar, o sube una foto.',
+  NotFoundError: 'No encontramos una cámara en este equipo. Puedes subir una foto.',
+  NotReadableError: 'Otro programa está usando la cámara. Ciérralo y vuelve a intentar, o sube una foto.',
+}
+
 export default function PhotoQuote() {
   const [foto, setFoto] = useState(null) // { file, url }
   const [nota, setNota] = useState('')
@@ -20,12 +26,45 @@ export default function PhotoQuote() {
   const salida = useRef(null)
   const camara = useRef(null)
   const galeria = useRef(null)
+  const [vivo, setVivo] = useState(null) // cámara abierta en la página: null | 'abriendo' | MediaStream
+  const video = useRef(null)
+  const pedido = useRef(0)
+  const stream = vivo instanceof Object ? vivo : null
+  useEffect(() => {
+    if (!stream) return
+    video.current.srcObject = stream
+    return () => stream.getTracks().forEach((t) => t.stop())
+  }, [stream])
+  useEffect(() => () => { pedido.current++ }, []) // si sale de la página antes de dar permiso, la cámara no queda prendida
+  const cerrar = () => { pedido.current++; setVivo(null) }
+  const tomar = async () => {
+    // En el celular se usa su propia cámara (enfoca mejor); en computadora se abre aquí mismo
+    if (matchMedia('(pointer: coarse)').matches || !navigator.mediaDevices?.getUserMedia) return camara.current.click()
+    const n = ++pedido.current
+    setVivo('abriendo'); setEstado({}); turno.current++
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } })
+      if (n === pedido.current) setVivo(s)
+      else s.getTracks().forEach((t) => t.stop())
+    } catch (err) {
+      if (n !== pedido.current) return
+      setVivo(null); setEstado({ error: SIN_CAMARA[err.name] || 'No pudimos abrir la cámara. Puedes subir una foto.' })
+    }
+  }
+  const capturar = () => {
+    const v = video.current
+    if (!v?.videoWidth) return
+    const c = document.createElement('canvas')
+    c.width = v.videoWidth; c.height = v.videoHeight
+    c.getContext('2d').drawImage(v, 0, 0)
+    c.toBlob((b) => { if (b) elegir(new File([b], 'foto.jpg', { type: 'image/jpeg' })) }, 'image/jpeg', 0.92)
+  }
   useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.url) }, [foto])
   useEffect(() => { if (estado.res) salida.current?.focus() }, [estado.res])
 
   const elegir = (file) => {
     if (!file) return
-    turno.current++
+    turno.current++; cerrar()
     if (!file.type.startsWith('image/')) return setEstado({ error: 'Ese archivo no es una foto.' })
     setFoto({ file, url: URL.createObjectURL(file) }); setNota(''); setEstado({})
   }
@@ -45,22 +84,29 @@ export default function PhotoQuote() {
       <p className="pfoto__l">¿Tienes la pieza pero no sabes cómo se llama? Toma o sube una foto y la buscamos en nuestro catálogo.</p>
       <form className="pfoto__caja" onSubmit={buscar}>
         <div className="pfoto__foto">
-          <div className={`pfoto__drop ${foto ? 'pfoto__drop--ok' : ''}`} onClick={() => galeria.current.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); elegir(e.dataTransfer.files[0]) }}>
-            {foto ? <img src={foto.url} alt="Tu foto" />
+          <div className={`pfoto__drop ${foto || stream ? 'pfoto__drop--ok' : ''}`} onClick={() => { if (!vivo) galeria.current.click() }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); elegir(e.dataTransfer.files[0]) }}>
+            {stream ? <video ref={video} autoPlay playsInline muted aria-label="Vista de tu cámara" />
+              : vivo ? <><Icon name="camera" size={48} /><strong>Abriendo la cámara…</strong><span>Si el navegador pregunta, elige Permitir.</span></>
+              : foto ? <img src={foto.url} alt="Tu foto" />
               : <><Icon name="camera" size={48} /><strong>Muéstranos la pieza</strong><span>De cerca y con luz. Si tiene etiqueta o medida, que se lea.</span></>}
           </div>
           {/* capture abre la cámara directo en el celular; sin capture se elige de la galería */}
           <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={leer} />
           <input ref={galeria} type="file" accept="image/*" hidden onChange={leer} />
           <div className="pfoto__btns">
-            <button type="button" className="pfoto__b pfoto__b--cam" onClick={() => camara.current.click()}><Icon name="camera" size={22} /> {foto ? 'Tomar otra' : 'Tomar foto'}</button>
-            <button type="button" className="pfoto__b" onClick={() => galeria.current.click()}><Icon name="imagen" size={22} /> {foto ? 'Subir otra' : 'Subir foto'}</button>
+            {vivo ? <>
+              <button type="button" className="pfoto__b pfoto__b--cam" key={stream ? 'lista' : 'abriendo'} autoFocus={!!stream} disabled={!stream} onClick={capturar}><Icon name="camera" size={22} /> Capturar</button>
+              <button type="button" className="pfoto__b" key="cancelar" onClick={cerrar}>Cancelar</button>
+            </> : <>
+              <button type="button" className="pfoto__b pfoto__b--cam" onClick={tomar}><Icon name="camera" size={22} /> {foto ? 'Tomar otra' : 'Tomar foto'}</button>
+              <button type="button" className="pfoto__b" onClick={() => galeria.current.click()}><Icon name="imagen" size={22} /> {foto ? 'Subir otra' : 'Subir foto'}</button>
+            </>}
           </div>
         </div>
         <div className="pfoto__datos">
           <label htmlFor="pf-nota">{res?.pregunta || '¿Algo que debamos saber? (opcional)'}</label>
           <textarea id="pf-nota" rows="3" maxLength="300" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej.: es para tubo de media pulgada" />
-          <button className="btn btn--lg" disabled={!foto || cargando}>{cargando ? 'Buscando en el catálogo…' : res ? 'Buscar otra vez' : 'Buscar en el catálogo'}</button>
+          <button className="btn btn--lg" disabled={!foto || cargando || !!vivo}>{cargando ? 'Buscando en el catálogo…' : res ? 'Buscar otra vez' : 'Buscar en el catálogo'}</button>
           <small>Tu foto se analiza con Gemini, de Google. La tienda no la guarda.</small>
           {error && <p className="aviso" role="alert">{error}</p>}
         </div>
