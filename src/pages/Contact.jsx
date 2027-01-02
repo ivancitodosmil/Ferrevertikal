@@ -62,7 +62,7 @@ export default function Contact() {
               <label className="campo">Nombre<input id="c-nombre" required value={form.customer_name} onChange={set('customer_name')} placeholder="Tu nombre" /></label>
               <label className="campo">Teléfono<input id="c-tel" type="tel" required value={form.phone} onChange={set('phone')} placeholder="0991234567" /></label>
               <label className="campo full">Correo (opcional)<input id="c-mail" type="email" value={form.email} onChange={set('email')} placeholder="tu@correo.com" /></label>
-              <label className="campo full">¿Qué necesitas?<textarea id="c-msg" rows="5" required value={form.message} onChange={set('message')} placeholder="Ej.: 40 quintales de varilla de 12 mm para entrega el lunes" /></label>
+              <label className="campo full">¿Qué necesitas?<textarea id="c-msg" rows="5" required value={form.message} onChange={set('message')} placeholder="Ej.: Quiero hacer una vereda y no sé qué malla electrosoldada poner. ¿Cuál me recomiendan y cuánto cemento necesito?" /></label>
             </div>
             <input name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" hidden />
             {state === 'ok' && <p className="aviso" role="status">Mensaje enviado. Te contactamos en el transcurso del día.</p>}
