@@ -43,6 +43,7 @@ export default function Home() {
   )
 }
 
+const VENTAJAS = [['truck', 'Entrega', 'en tu obra'], ['efectivo', 'Pagas', 'al recibir'], ['chat', 'Atención', 'personalizada']]
 /* Primera pantalla: la bodega y cuatro productos que se pueden comprar ya. Los productos van rotando de a uno. */
 function Portada({ contact, grupos, loading, total }) {
   const ref = useRef(null)
@@ -64,7 +65,7 @@ function Portada({ contact, grupos, loading, total }) {
     if (reduced()) return
     const ctx = gsap.context(() => {
       gsap.timeline({ defaults: { ease: 'expo.out' } })
-        .fromTo('.port__cartel', { yPercent: 105 }, { yPercent: 0, duration: 0.9 }, 0.1)
+        .from('.port__v li', { y: 24, duration: 0.7, stagger: 0.08, clearProps: 'transform' }, 0.5)
         .fromTo('.port__l span', { yPercent: 110 }, { yPercent: 0, duration: 0.8, stagger: 0.1 }, 0.35)
         .fromTo('.port__cartel .btn', { scale: 0.7 }, { scale: 1, duration: 0.7, ease: 'back.out(2)', clearProps: 'transform' }, 0.75)
       gsap.fromTo('.port__foto img', { scale: 1.14 }, { scale: 1, duration: 2.4, ease: 'power3.out' })
@@ -83,7 +84,8 @@ function Portada({ contact, grupos, loading, total }) {
         <img src="/images/camion-bodega.jpg" alt="Bodega de Ferre Vertikal con camión, varilla, malla y cemento" fetchpriority="high" />
         <div className="port__cartel">
           <h2><span className="port__l"><span>Todo para tu obra,</span></span>{' '}<span className="port__l"><span>en un solo lugar.</span></span></h2>
-          <Link className="btn btn--carbon" to="/catalogo">Ver {total ? `los ${total.toLocaleString('es-EC')}` : 'todos los'} productos</Link>
+          <ul className="port__v">{VENTAJAS.map(([icono, a, b]) => <li key={a}><Icon name={icono} size={30} /><span>{a} <br />{b}</span></li>)}</ul>
+          <Link className="btn" to="/catalogo">Ver {total ? `los ${total.toLocaleString('es-EC')}` : 'todos los'} productos <Icon name="flecha" size={20} strokeWidth={2.4} /></Link>
         </div>
         <Direccion contact={contact} className="port__dir" />
         <button type="button" className="port__pausa" onClick={() => setPausa((v) => !v)} aria-label={pausa ? 'Reanudar la rotación de productos' : 'Pausar la rotación de productos'}><Icon name={pausa ? 'play' : 'pause'} size={18} /></button>
@@ -117,7 +119,7 @@ function Vitrina({ rows, i }) {
       <Link to={`/producto/${p.slug}`} className="vit__f vit__f--on" tabIndex={-1} aria-hidden="true"><img src={foto(p)} alt="" /></Link>
       <div className="vit__e">
         <span><b className="num">{money(p.final_price)}</b><Link to={`/producto/${p.slug}`}>{p.name}</Link></span>
-        <button type="button" className={`mas-btn ${added ? 'mas-btn--ok' : ''}`} onClick={onAdd} aria-label={`Agregar ${p.name} al carrito`}><Icon name={added ? 'check' : 'plus'} size={22} strokeWidth={2.4} /></button>
+        <button type="button" className={`mas-btn ${added ? 'mas-btn--ok' : ''}`} onClick={onAdd} aria-label={`Agregar ${p.name} al carrito`}><Icon name={added ? 'check' : 'cart'} size={23} strokeWidth={2.1} /></button>
       </div>
       {rows.slice(1).map((x) => <link key={x.id} rel="prefetch" as="image" href={foto(x)} />)}
     </article>

@@ -30,7 +30,7 @@ export default function ProductCard({ p }) {
           {img ? <img src={img.url} alt="" width="880" height="660" loading="lazy" decoding="async" /> : <span className="pc__nada"><Icon name="materiales" size={48} /></span>}
         </Link>
         {p.discount_pct > 0 && <span className="badge">{p.badge || `-${p.discount_pct} %`}</span>}
-        <button type="button" className={`mas-btn ${added ? 'mas-btn--ok' : ''}`} onClick={onAdd} aria-label={`Agregar ${p.name} al carrito`}><Icon name={added ? 'check' : 'plus'} size={22} strokeWidth={2.4} /></button>
+        <button type="button" className={`mas-btn ${added ? 'mas-btn--ok' : ''}`} onClick={onAdd} aria-label={`Agregar ${p.name} al carrito`}><Icon name={added ? 'check' : 'cart'} size={23} strokeWidth={2.1} /></button>
       </div>
       <div className="pc__p num"><b>{money(p.final_price)}</b>{p.discount_pct > 0 && <s>{money(p.price)}</s>}</div>
       <Link to={`/producto/${p.slug}`} className="pc__n">{p.name}</Link>
