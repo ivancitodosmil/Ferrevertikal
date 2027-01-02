@@ -69,9 +69,9 @@ export default function MarginsAdmin() {
                   <strong>{c.name}</strong>
                   <small>
                     {c.markup_pct != null ? `Hoy: ${pct(c.markup_pct)}` : c.by_hand < c.products ? <b className="gan__costo">Sin ganancia, al costo</b> : 'Sin ganancia puesta'}
-                    {' · '}<Link to={`/admin/productos?categoria=${c.id === NO_CATEGORY ? 'sin' : c.id}`}>{plural(c.products + c.no_cost, 'producto', 'productos')}</Link>
-                    {c.by_hand > 0 && ` · ${miles(c.by_hand)} con precio a mano`}
-                    {c.no_cost > 0 && ` · ${miles(c.no_cost)} sin costo`}
+                    {', '}<Link to={`/admin/productos?categoria=${c.id === NO_CATEGORY ? 'sin' : c.id}`}>{plural(c.products + c.no_cost, 'producto', 'productos')}</Link>
+                    {c.by_hand > 0 && `, ${miles(c.by_hand)} con precio a mano`}
+                    {c.no_cost > 0 && `, ${miles(c.no_cost)} sin costo`}
                   </small>
                 </div>
                 <div className="gan__ctl">

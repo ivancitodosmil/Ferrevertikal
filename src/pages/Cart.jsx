@@ -140,7 +140,7 @@ export default function Cart() {
                 {items.map((i) => (
                   <tr key={i.id} className={i.gone ? 'cot__fuera' : ''}>
                     <td>{i.image && <img src={i.image} alt="" />}</td>
-                    <td><strong>{i.name}</strong><br /><small className="muted">{i.sku} · por {i.unit}</small>
+                    <td><strong>{i.name}</strong><br /><small className="muted">{i.sku}, por {i.unit}</small>
                       {i.gone && <small className="cot__aviso">Ya no está disponible. No se incluye en tu pedido.</small>}
                       {!i.gone && i.stock > 0 && i.qty > i.stock && <small className="cot__aviso">Hay {i.stock.toLocaleString('es-EC')} en bodega; te confirmamos el resto.</small>}</td>
                     <td>
@@ -153,7 +153,7 @@ export default function Cart() {
                     <td className="num">
                       {money(i.unit_price)}
                       {i.unit_price < Number(i.price) && <><br /><s className="muted">{money(i.price)}</s></>}
-                      {i.tier && <small className="cot__tier">{i.tier.promotion_name || 'Precio por volumen'} · desde {i.tier.min_qty}</small>}
+                      {i.tier && <small className="cot__tier">{i.tier.promotion_name || 'Precio por volumen'}, desde {i.tier.min_qty}</small>}
                       {i.next_tier && <small className="cot__next">Desde {i.next_tier.min_qty}: {money(i.next_tier.unit_price)} c/u</small>}
                     </td>
                     <td className="num"><strong>{money(i.line_total)}</strong></td>
@@ -207,7 +207,7 @@ export default function Cart() {
                 ) : (<>
                   {codEnabled && <span className="cot__o">o paga ahora en línea</span>}
                   <button type="button" className={`btn btn--lg ${codEnabled ? 'btn--outline' : ''}`} onClick={payCard} disabled={!!busy || b.total === 0}><Icon name="card" /> {busy === 'tarjeta' ? 'Preparando pago…' : `Pagar ${money(b.total)} con tarjeta`}</button>
-                  <p className="cot__seguro"><Icon name="lock" size={14} /> Pago seguro con PayPhone · Visa, Mastercard, Diners y más</p>
+                  <p className="cot__seguro"><Icon name="lock" size={14} /> Pago seguro con PayPhone: Visa, Mastercard, Diners y más</p>
                 </>))}
               </form>
             </>)}

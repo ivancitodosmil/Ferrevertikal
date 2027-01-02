@@ -35,7 +35,7 @@ export const ORDER_STATUS = {
 /** Mensaje de WhatsApp con el detalle del pedido. */
 export function whatsappMessage(order, ivaPct = DEFAULT_IVA) {
   const b = breakdown(order.total, ivaPct)
-  const lines = order.items.map((i) => `• ${i.qty} ${i.unit} × ${i.name} — ${money(i.qty * i.price)}${i.promotion ? ` (${i.promotion}: ${money(i.price)} c/u)` : ''}`)
+  const lines = order.items.map((i) => `- ${i.qty} ${i.unit} × ${i.name} — ${money(i.qty * i.price)}${i.promotion ? ` (${i.promotion}: ${money(i.price)} c/u)` : ''}`)
   const parts = [
     `Hola, quiero pedir estos productos${order.code ? ` (pedido ${order.code})` : ''}:`, '', ...lines, '',
     ...(ivaPct > 0 ? [`Subtotal: ${money(b.base)}`, `IVA ${ivaPct} %: ${money(b.tax)}`] : []),

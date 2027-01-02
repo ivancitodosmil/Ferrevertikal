@@ -20,13 +20,6 @@ body { line-height: 1.5; }
 .btn--wa svg { fill: currentColor; stroke: none; width: 20px; height: 20px; }
 :root[data-theme="dark"] .btn--carbon { --bg: #343a43; } :root[data-theme="dark"] .btn--carbon:hover { background: #454c57; }
 
-/* Dirección: línea discreta del mismo fondo que el menú y alineada con el logo; se va al bajar. El naranja queda para comprar */
-.dirbar { min-height: 36px; background: var(--header-bg); color: var(--acero); font-size: 0.88rem; }
-.dirbar a { display: flex; align-items: center; gap: 7px; min-height: 36px; padding-top: 8px; line-height: 1.25; }
-.dirbar svg { flex: none; color: var(--naranja); } .dirbar b { flex: none; margin-left: 6px; color: var(--tinta); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } .dirbar a:hover span { color: var(--tinta); }
-.dirbar a:focus-visible { outline-offset: -4px; }
-@media (max-width: 600px) { .dirbar, .dirbar a { min-height: 44px; } .dirbar a { padding-block: 4px 0; } .dirbar b { display: none; } }
-
 /* Cabecera */
 .header { backdrop-filter: none; border-bottom: 0; }
 .header .wrap { gap: 18px; padding-block: 12px; }
@@ -37,10 +30,13 @@ body { line-height: 1.5; }
 .hsearch button[type="submit"] { width: 52px; height: 44px; border-radius: 9px; background: var(--naranja); color: var(--sobre-naranja); } .hsearch button[type="submit"]:hover { background: var(--naranja-hover); }
 .nav { margin-left: 0; } .nav a { opacity: 1; }
 .catbar { background: #1b1d21; color: #fff; } :root[data-theme="dark"] .catbar { background: #1c1f25; }
-.catbar .wrap { position: relative; display: flex; gap: 4px; min-height: 46px; overflow-x: auto; scrollbar-width: none; justify-content: safe space-between; }
-@media (max-width: 1660px) { .catbar .wrap { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); padding-right: 60px; } }
+.catbar__w { display: flex; align-items: stretch; gap: 20px; }
+.catbar__c { position: relative; flex: 1; min-width: 0; display: flex; gap: 4px; min-height: 46px; overflow-x: auto; scrollbar-width: none; padding-right: 50px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 60px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 60px), transparent); }
 .catbar a { flex: none; display: flex; align-items: center; padding: 0 10px; font-weight: 600; font-size: 0.92rem; white-space: nowrap; border-block: 4px solid transparent; transition: border-color 0.2s, color 0.2s; }
 .catbar a:first-child { margin-left: -10px; } .catbar a:hover { color: #ffb37f; } .catbar a.active { border-bottom-color: var(--naranja); }
+.catbar .catbar__dir { gap: 7px; margin: 0; padding: 0; font-weight: 500; color: #d5d8dd; } .catbar__dir svg { color: var(--naranja); } .catbar .catbar__dir:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.port__dir { display: none; } .drawer .drawer__dir { display: flex; gap: 10px; align-items: center; border-bottom: 0; } .drawer__dir svg { flex: none; color: var(--naranja); }
+@media (max-width: 900px) { .catbar .catbar__dir { display: none; } .port__dir { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 12px; background: #fff; color: #1b1d21; font-weight: 600; font-size: 0.92rem; } .port__dir svg { color: var(--naranja); } }
 .catbar a:focus-visible { outline-color: #ffb37f; outline-offset: -4px; }
 
 /* WhatsApp: en computadora está siempre visible en la cabecera fija; en celular y tableta flota a la derecha, a media pantalla.
@@ -129,6 +125,7 @@ body { line-height: 1.5; }
 
 /* Pie */
 .footer { background: #f1f2f4; color: #1b1d21; } .footer__top h4 { color: inherit; text-transform: none; letter-spacing: 0; font-size: 1rem; font-weight: 800; } .footer__top a:hover { color: #b5470c; text-decoration: underline; }
+.footer__bot a + a { margin-left: 18px; }
 .footer__logo { background: none; clip-path: none; padding: 0; mix-blend-mode: multiply; } .footer__bot { border-color: #d9dce1; }
 .footer__top ul { gap: 2px; } .footer__top li > a { display: inline-block; padding-block: 5px; }
 :root[data-theme="dark"] .footer { background: #1a1d22; color: #e6e8ec; } :root[data-theme="dark"] .footer__logo { background: #fff; padding: 8px 12px; border-radius: 10px; mix-blend-mode: normal; } :root[data-theme="dark"] .footer__top a:hover { color: #ff9c63; } :root[data-theme="dark"] .footer__bot { border-color: #31353c; }

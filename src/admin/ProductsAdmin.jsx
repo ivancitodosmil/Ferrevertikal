@@ -50,7 +50,7 @@ export default function ProductsAdmin() {
             {rows.map((p) => (
               <tr key={p.id}>
                 <td>{p.images?.[0] ? <img src={p.images[0].url} alt="" /> : <div style={{ width: 52, height: 40, background: 'var(--concreto)' }} />}</td>
-                <td><strong>{p.name}</strong><br /><small className="muted">{p.sku} {p.brand && `· ${p.brand}`}</small></td>
+                <td><strong>{p.name}</strong><br /><small className="muted">{[p.sku, p.brand].filter(Boolean).join(', ')}</small></td>
                 <td data-t="Categoría">{p.category_name || 'Sin categoría'}</td>
                 <td className="num" data-t="Costo">{money(p.cost)}</td>
                 <td className="num" data-t="Precio"><strong>{money(p.price)}</strong></td>
@@ -138,7 +138,7 @@ function ProductForm({ initial, categories, margins, onClose }) {
           <label className="campo">Categoría<select id="f-cat" value={v.category_id || ''} onChange={setAuto('category_id')}><option value="">Sin categoría</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label className="campo">Unidad de venta<input id="f-unit" value={v.unit} onChange={set('unit')} placeholder="unidad, saco, quintal, metro…" /></label>
           <label className="campo">Costo (USD)<input id="f-cost" type="number" step="any" min="0" value={v.cost} onChange={setAuto('cost')} /><small>Lo que te cuesta, con IVA. Nunca se muestra al público.</small></label>
-          <label className="campo">Precio de venta (USD)<input id="f-price" type="number" step="0.01" min="0" required value={v.price} onChange={set('price')} /><small>Ganancia: <GananciaChip cost={v.cost} price={v.price} />{sug && Number(v.price) !== sug.price && <> · <button type="button" className="enlace" onClick={() => setV((s) => ({ ...s, price: sug.price }))}>Usar {money(sug.price)} (con {sug.pct} % de la categoría)</button></>}</small></label>
+          <label className="campo">Precio de venta (USD)<input id="f-price" type="number" step="0.01" min="0" required value={v.price} onChange={set('price')} /><small>Ganancia: <GananciaChip cost={v.cost} price={v.price} />{sug && Number(v.price) !== sug.price && <>, <button type="button" className="enlace" onClick={() => setV((s) => ({ ...s, price: sug.price }))}>Usar {money(sug.price)} (con {sug.pct} % de la categoría)</button></>}</small></label>
           <label className="campo">Stock<input id="f-stock" type="number" min="0" step="any" value={v.stock} onChange={set('stock')} /></label>
           <label className="campo full">Descripción<textarea id="f-desc" rows="3" value={v.description || ''} onChange={set('description')} /></label>
           <label className="campo campo--check"><input id="f-active" type="checkbox" checked={!!v.is_active} onChange={set('is_active')} />Visible en la web</label>

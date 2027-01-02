@@ -41,7 +41,7 @@ export default function Footer() {
         </div>
         <div className="footer__bot">
           <span>© {Math.max(2027, new Date().getFullYear())} Ferre Vertikal G&L. Todos los derechos reservados.</span>
-          <span><Link to="/creditos">Créditos de fotos</Link> · <Link to="/admin">Administración</Link></span>
+          <span><Link to="/creditos">Créditos de fotos</Link><Link to="/admin">Administración</Link></span>
         </div>
       </div>
     </footer>

@@ -36,8 +36,8 @@ export default function Product() {
   const waText = encodeURIComponent(`Hola, quiero pedir ${qty} ${plural(p.unit, qty)} de ${p.name} (${p.sku || ''}) a ${money(up.unit_price)} c/u. ¿Tienen disponible?`)
   const stock = Number(p.stock)
   const priceLabel = up.tier
-    ? ` · ${up.tier.promotion_name || 'Precio por volumen'} (desde ${up.tier.min_qty} ${plural(p.unit, up.tier.min_qty)})`
-    : p.promotion_name ? ` · ${p.promotion_name}` : ''
+    ? `, ${up.tier.promotion_name || 'Precio por volumen'} (desde ${up.tier.min_qty} ${plural(p.unit, up.tier.min_qty)})`
+    : p.promotion_name ? `, ${p.promotion_name}` : ''
 
   return (
     <section className="section--tight" ref={ref}>
@@ -60,7 +60,7 @@ export default function Product() {
             )}
           </div>
           <div className="ficha">
-            <span className="card__cat">{p.category_name}{p.brand ? ` · ${p.brand}` : ''}</span>
+            <span className="card__cat">{p.category_name}{p.brand ? `, ${p.brand}` : ''}</span>
             <h1>{p.name}</h1>
             {p.description && <p className="ficha__desc">{p.description}</p>}
             <div className="compra">

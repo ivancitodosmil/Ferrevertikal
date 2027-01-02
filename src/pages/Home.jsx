@@ -6,6 +6,7 @@ import { listCategories, searchProducts, getCatalogCounts, listProductsBySlugs }
 import { useSettings } from '../components/Layout'
 import ProductCard, { useAgregar } from '../components/ProductCard'
 import Icon, { WhatsAppIcon } from '../components/Icons'
+import { Direccion } from '../components/Header'
 import MapView from '../components/MapView'
 import { money } from '../lib/pricing'
 import { waLink, comoLlegar, wazeLink } from '../lib/orders'
@@ -30,7 +31,7 @@ export default function Home() {
   return (
     <div className="inicio">
       <h1 className="sr-only">Ferre Vertikal, ferretería y materiales de construcción en Loja</h1>
-      <Portada grupos={VITRINA.map(pick)} loading={prods.loading} total={counts.data?.total} />
+      <Portada contact={contact} grupos={VITRINA.map(pick)} loading={prods.loading} total={counts.data?.total} />
       <Categorias cats={cats.data} promo={nPromo > 0} />
       {estantes.slice(0, 2).map((e) => <Estante key={e.t} {...e} />)}
       <Marcas />
@@ -43,7 +44,7 @@ export default function Home() {
 }
 
 /* Primera pantalla: la bodega y cuatro productos que se pueden comprar ya. Los productos van rotando de a uno. */
-function Portada({ grupos, loading, total }) {
+function Portada({ contact, grupos, loading, total }) {
   const ref = useRef(null)
   const [turno, setTurno] = useState(0)
   const [pausa, setPausa] = useState(reduced)
@@ -84,6 +85,7 @@ function Portada({ grupos, loading, total }) {
           <h2><span className="port__l"><span>Todo para tu obra,</span></span>{' '}<span className="port__l"><span>en un solo lugar.</span></span></h2>
           <Link className="btn btn--carbon" to="/catalogo">Ver {total ? `los ${total.toLocaleString('es-EC')}` : 'todos los'} productos</Link>
         </div>
+        <Direccion contact={contact} className="port__dir" />
         <button type="button" className="port__pausa" onClick={() => setPausa((v) => !v)} aria-label={pausa ? 'Reanudar la rotación de productos' : 'Pausar la rotación de productos'}><Icon name={pausa ? 'play' : 'pause'} size={18} /></button>
       </div>
       {grupos.map((g, n) => (g.length ? <Vitrina key={n} rows={g} i={Math.floor((turno + 3 - n) / 4)} /> : <div className="vit sk" key={n} />))}

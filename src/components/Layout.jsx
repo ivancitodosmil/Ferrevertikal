@@ -23,7 +23,7 @@ function CartBar() {
   return (
     <Link to="/carrito" className="cartbar">
       <Icon name="cart" size={20} />
-      <span className="num">{count} {count === 1 ? 'producto' : 'productos'} · <b>{money(total)}</b></span>
+      <span className="num">{count} {count === 1 ? 'producto' : 'productos'}, <b>{money(total)}</b></span>
       <strong>Ver carrito</strong>
     </Link>
   )

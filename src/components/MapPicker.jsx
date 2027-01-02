@@ -11,7 +11,7 @@ const pin = L.divIcon({
 })
 
 /** Mapa para que el cliente marque dónde quiere la entrega: toca el mapa o arrastra el pin.
- *  `value` = { lat, lng } | null · `onChange(value)` · `center` = ubicación de la tienda. */
+ *  `value` = { lat, lng } | null, `onChange(value)`, `center` = ubicación de la tienda. */
 export default function MapPicker({ value, onChange, center = { lat: -3.96285, lng: -79.21454 }, height = 300 }) {
   const el = useRef(null), map = useRef(null), marker = useRef(null)
   const [locating, setLocating] = useState(false)
@@ -59,7 +59,7 @@ export default function MapPicker({ value, onChange, center = { lat: -3.96285, l
         <button type="button" className="btn btn--outline btn--sm" onClick={locate} disabled={locating}><Icon name="pin" size={16} /> {locating ? 'Ubicando…' : 'Usar mi ubicación'}</button>
       </div>
       <div ref={el} className="mapa picker__map" style={{ height }} role="application" aria-label="Mapa para marcar el punto de entrega" />
-      {value && <small className="muted num">{value.lat}, {value.lng} · <a href={`https://www.google.com/maps?q=${value.lat},${value.lng}`} target="_blank" rel="noreferrer">ver en Google Maps</a></small>}
+      {value && <small className="muted num">{value.lat}, {value.lng}, <a href={`https://www.google.com/maps?q=${value.lat},${value.lng}`} target="_blank" rel="noreferrer">ver en Google Maps</a></small>}
       {err && <small className="error">{err}</small>}
     </div>
   )

@@ -37,7 +37,7 @@ function Resumen({ order, ivaPct }) {
         </>)}
         <div className="cot__tot"><dt>Total</dt><dd>{money(b.total)}</dd></div>
       </dl>
-      <p className="muted">{order.customer_name} · {order.phone}<br />{DELIVERY[order.delivery]}{order.address ? `: ${order.address}` : ''}{order.delivery_lat != null && <> · <a href={mapsLink(order.delivery_lat, order.delivery_lng)} target="_blank" rel="noreferrer">punto en el mapa</a></>}</p>
+      <p className="muted">{order.customer_name}, {order.phone}<br />{DELIVERY[order.delivery]}{order.address ? `: ${order.address}` : ''}{order.delivery_lat != null && <>, <a href={mapsLink(order.delivery_lat, order.delivery_lng)} target="_blank" rel="noreferrer">punto en el mapa</a></>}</p>
     </div>
   )
 }
@@ -153,7 +153,7 @@ function PayResultView({ order, ivaPct, inline }) {
         <dl className="specs" style={{ textAlign: 'left' }}>
           <div><dt>Transacción PayPhone</dt><dd className="num">{pay.transaction_id}</dd></div>
           {pay.authorization_code && <div><dt>Autorización</dt><dd className="num">{pay.authorization_code}</dd></div>}
-          {pay.card_brand && <div><dt>Tarjeta</dt><dd>{pay.card_brand} •••• {pay.last_digits}</dd></div>}
+          {pay.card_brand && <div><dt>Tarjeta</dt><dd>{pay.card_brand} terminada en {pay.last_digits}</dd></div>}
           <div><dt>Total</dt><dd className="num">{money(order.total)}</dd></div>
         </dl>
       )}

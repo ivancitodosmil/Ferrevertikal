@@ -20,14 +20,6 @@ export default function Header() {
   const { isDark, toggle } = useTheme()
   return (
     <>
-      {/* La dirección sale de Configuración → Contacto; un toque abre la ruta en Google Maps */}
-      <div className="dirbar">
-        {contact.address && (
-          <a className="wrap" href={comoLlegar(contact)} target="_blank" rel="noreferrer">
-            <Icon name="pin" size={18} /><span>{contact.address}</span><b>Cómo llegar</b>
-          </a>
-        )}
-      </div>
       <header className="header">
         <div className="wrap">
           <Link to="/" className="header__logo" aria-label="Ferre Vertikal G&L, inicio">
@@ -53,15 +45,22 @@ export default function Header() {
           <NavLink to="/" end onClick={() => setOpen(false)}>Inicio</NavLink>
           {links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}>{label}</NavLink>)}
           <NavLink to="/carrito" onClick={() => setOpen(false)}>Carrito {count > 0 && `(${count})`}</NavLink>
+          {contact.address && <a className="drawer__dir" href={comoLlegar(contact)} target="_blank" rel="noreferrer"><Icon name="pin" size={20} /><span>{contact.address}</span></a>}
         </div>
       </header>
-      <CatBar />
+      <CatBar contact={contact} />
     </>
   )
 }
 
+/** Dirección corta con la ruta en Google Maps; el texto sale de Configuración, Contacto */
+export function Direccion({ contact = {}, className }) {
+  if (!contact.address) return null
+  return <a className={className} href={comoLlegar(contact)} target="_blank" rel="noreferrer" title={`${contact.address}. Cómo llegar`}><Icon name="pin" size={18} />{contact.address.split(',')[0]}</a>
+}
+
 /** Barra de categorías bajo el menú; la abierta queda siempre a la vista. */
-function CatBar() {
+function CatBar({ contact }) {
   const { data } = useAsync(listCategories, [])
   const { pathname } = useLocation()
   const ref = useRef(null)
@@ -71,8 +70,11 @@ function CatBar() {
   }, [pathname, data])
   if (/^\/(carrito|pago)/.test(pathname)) return null
   return (
-    <nav className="catbar" aria-label="Categorías">
-      <div className="wrap" ref={ref}>{(data || []).map((c) => <NavLink key={c.id} to={`/catalogo/${c.slug}`}>{c.name}</NavLink>)}</div>
-    </nav>
+    <div className="catbar">
+      <div className="wrap catbar__w">
+        <nav className="catbar__c" aria-label="Categorías" ref={ref}>{(data || []).map((c) => <NavLink key={c.id} to={`/catalogo/${c.slug}`}>{c.name}</NavLink>)}</nav>
+        <Direccion contact={contact} className="catbar__dir" />
+      </div>
+    </div>
   )
 }

@@ -37,7 +37,7 @@ export default function ProductCard({ p }) {
       </div>
       <div className="pc__p num"><b>{money(p.final_price)}</b>{p.discount_pct > 0 && <s>{money(p.price)}</s>}</div>
       <Link to={`/producto/${p.slug}`} className="pc__n">{p.name}</Link>
-      <span className="pc__u">{p.brand ? `${p.brand} · ` : ''}por {p.unit}{ivaPct > 0 ? ', incluye IVA' : ''}</span>
+      <span className="pc__u">{p.brand && !p.name.toLowerCase().includes(p.brand.toLowerCase()) ? `${p.brand}, ` : ''}por {p.unit}{ivaPct > 0 ? ', incluye IVA' : ''}</span>
       {tier && <span className="pc__v num">Desde {tier.min_qty} {plural(p.unit, tier.min_qty)}: {money(tier.unit_price)} c/u</span>}
     </article>
   )

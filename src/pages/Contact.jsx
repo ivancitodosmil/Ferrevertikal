@@ -26,7 +26,7 @@ export default function Contact() {
             <p className="muted">Cotizaciones, disponibilidad de stock y entregas. Escríbenos por el medio que prefieras o déjanos tu mensaje.</p>
             <div className="contacto__wa">
               <a className="btn btn--wa btn--lg" href={wa} target="_blank" rel="noreferrer"><WhatsAppIcon /> Escribir por WhatsApp</a>
-              <small className="muted">Te atiende {contact.whatsapp_name || 'nuestro equipo'} · respuesta en minutos en horario de atención</small>
+              <small className="muted">Te atiende {contact.whatsapp_name || 'nuestro equipo'}, respuesta en minutos en horario de atención</small>
             </div>
             <div className="ccards">
               <a className="ccard ccard--wa" href={wa} target="_blank" rel="noreferrer">
