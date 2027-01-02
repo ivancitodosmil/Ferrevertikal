@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { gsap, ScrollTrigger, useReveal } from '../hooks/useGsap'
+import { gsap, useReveal } from '../hooks/useGsap'
 import { useAsync } from '../hooks/useAsync'
 import { listCategories, searchProducts, getCatalogCounts, listProductsBySlugs } from '../services/catalog'
 import { useSettings } from '../components/Layout'
@@ -159,24 +159,10 @@ function Estante({ t, to, rows }) {
   )
 }
 
-/* Cinta naranja de marcas: avanza sola y acelera con el desplazamiento de la página */
+/* Cinta naranja de marcas: avanza sola siempre (animación en CSS, no depende de la posición de la página) */
 function Marcas() {
-  const ref = useRef(null)
-  useLayoutEffect(() => {
-    if (reduced()) return
-    const ctx = gsap.context(() => {
-      const tw = gsap.to('.cinta__t', { xPercent: -50, duration: 30, ease: 'none', repeat: -1 })
-      const freno = gsap.to(tw, { timeScale: 1, duration: 0.9, paused: true })
-      ScrollTrigger.create({
-        trigger: ref.current, start: 'top bottom', end: 'bottom top',
-        onToggle: (s) => (s.isActive ? tw.play() : tw.pause()),
-        onUpdate: (s) => { tw.timeScale(1 + Math.min(5, Math.abs(s.getVelocity()) / 350)); freno.invalidate().restart() },
-      })
-    }, ref)
-    return () => ctx.revert()
-  }, [])
   return (
-    <div className="cinta" ref={ref}>
+    <div className="cinta">
       <div className="cinta__t">
         {[0, 1].map((v) => <span key={v} aria-hidden={v === 1}>{MARCAS.map((m) => <Link key={m} to={`/catalogo?marca=${encodeURIComponent(m)}`} tabIndex={v ? -1 : undefined}>{m}</Link>)}</span>)}
       </div>
