@@ -16,7 +16,7 @@ export const ESTANTES = [
 export const MARCAS = ['Tolsen', 'Stanley', 'DeWalt', 'Bellota', 'Adelca', 'Plastigama', 'Edesa', 'FV', 'Sika', 'Bticino', 'Kubiec', 'Fandelli']
 /** Foto de cada categoría; si se crea una nueva desde el panel, se usa su icono */
 export const CAT_IMG = {
-  cemento: 'saco-cemento', hierro: 'varilla', herramientas: 'taladro', 'materiales-para-obra': 'ladrillo', pinturas: 'galon-pintura-blanco',
-  electricos: 'foco', 'plomeria-sanitarios': 'grifo-lavamanos', cubiertas: 'teja', tornilleria: 'tornillo-hex', cerrajeria: 'candado-dorado',
-  adhesivos: 'cartucho-silicon', seguridad: 'casco-amarillo', 'jardin-hogar': 'manguera-verde',
+  cemento: 'saco-cemento', hierro: 'varilla', herramientas: 'taladro', 'materiales-para-obra': 'foto-ladrillo', pinturas: 'galon-pintura-blanco',
+  electricos: 'foco', 'plomeria-sanitarios': 'foto-cocina-pared', cubiertas: 'teja', tornilleria: 'tornillo-hex', cerrajeria: 'candado-dorado',
+  adhesivos: 'foto-silicon', seguridad: 'foto-casco-amarillo', 'jardin-hogar': 'foto-manguera-verde',
 }

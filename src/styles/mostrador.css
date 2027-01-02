@@ -34,7 +34,7 @@ body { line-height: 1.5; }
 .catbar a { flex: none; display: flex; align-items: center; padding: 0 10px; font-weight: 600; font-size: 0.92rem; white-space: nowrap; border-block: 4px solid transparent; transition: border-color 0.2s, color 0.2s; }
 .catbar a:first-child { margin-left: -10px; } .catbar a:hover { color: #ffb37f; } .catbar a.active { border-bottom-color: var(--naranja); }
 .drawer .drawer__dir { display: flex; gap: 10px; align-items: center; border-bottom: 0; } .drawer__dir svg { flex: none; color: var(--naranja); }
-.port__dir { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 12px; background: #fff; color: #1b1d21; font-weight: 600; font-size: 0.95rem; } .port__dir svg { flex: none; color: var(--naranja); } .port__dir:hover { text-decoration: underline; text-underline-offset: 4px; }
+.port__dir { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 12px; background: #1b1d21; color: #fff; font-weight: 600; font-size: 0.95rem; } :root[data-theme="dark"] .port__dir { background: #fff; color: #1b1d21; } .port__dir svg { flex: none; color: var(--naranja); } .port__dir:hover { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 1100px) { .dir__x { display: none; } }
 .catbar a:focus-visible { outline-color: #ffb37f; outline-offset: -4px; }
 
