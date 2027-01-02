@@ -12,6 +12,7 @@ const SORTS = { relevancia: 'Más pedidos primero', 'precio-asc': 'Precio: menor
 const MAX_PAGES = Math.floor(1000 / PAGE_SIZE) // Supabase entrega como máximo 1000 filas por consulta
 const TIPOS = 10
 const MARCAS = 7
+const CATEGORIAS = 8
 const n = (v) => (v ?? 0).toLocaleString('es-EC')
 
 export default function Catalog() {
@@ -57,7 +58,9 @@ export default function Catalog() {
     unidad && [`Por ${unidad}`, () => setParam('unidad', '')],
   ].filter(Boolean)
   const limpiar = () => change((p) => ['marca', 'min', 'max', 'promo', 'unidad'].forEach((k) => p.delete(k)))
-  const filtros = { facets: facets.data, marcas, toggleMarca, min, max, setPrecio: (a, b) => change((p) => { a ? p.set('min', a) : p.delete('min'); b ? p.set('max', b) : p.delete('max') }), promo, unidad, setParam }
+  // Cambiar de categoría conserva la búsqueda y los demás filtros; el tipo es propio de cada categoría
+  const irA = (slug) => { const p = new URLSearchParams(params); p.delete('pag'); p.delete('tipo'); return { pathname: slug ? `/catalogo/${slug}` : '/catalogo', search: p.toString() } }
+  const filtros = { cats: cats.data || [], cuantos: counts.data, category, irA, facets: facets.data, marcas, toggleMarca, min, max, setPrecio: (a, b) => change((p) => { a ? p.set('min', a) : p.delete('min'); b ? p.set('max', b) : p.delete('max') }), promo, unidad, setParam }
 
   return (
     <section className="wrap cata" ref={ref}>
@@ -118,8 +121,9 @@ export default function Catalog() {
 }
 
 /* En computadora es la columna izquierda; en celular, un panel a pantalla completa */
-function Filtros({ facets, marcas, toggleMarca, min, max, setPrecio, promo, unidad, setParam, abierto, cerrar, total, limpiar }) {
+function Filtros({ cats, cuantos, category, irA, facets, marcas, toggleMarca, min, max, setPrecio, promo, unidad, setParam, abierto, cerrar, total, limpiar }) {
   const [todas, setTodas] = useState(false)
+  const [todasCats, setTodasCats] = useState(false)
   const caja = useRef(null)
   useEffect(() => {
     if (!abierto) return
@@ -127,7 +131,7 @@ function Filtros({ facets, marcas, toggleMarca, min, max, setPrecio, promo, unid
     const onKey = (e) => {
       if (e.key === 'Escape') cerrar()
       if (e.key !== 'Tab') return // el foco no sale del panel mientras está abierto
-      const f = [...caja.current.querySelectorAll('button, input')].filter((x) => x.offsetParent)
+      const f = [...caja.current.querySelectorAll('a, button, input')].filter((x) => x.offsetParent)
       const [a, b] = [f[0], f[f.length - 1]]
       if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus() } else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus() }
     }
@@ -145,6 +149,13 @@ function Filtros({ facets, marcas, toggleMarca, min, max, setPrecio, promo, unid
     <aside className={`filt ${abierto ? 'filt--on' : ''}`} ref={caja} aria-label="Filtros" {...(abierto ? { role: 'dialog', 'aria-modal': true } : {})}>
       <div className="filt__top"><strong>Filtrar</strong><button type="button" onClick={cerrar} aria-label="Cerrar filtros">×</button></div>
       <div className="filt__c">
+        {cats.length > 0 && (
+          <fieldset className="filt__cat"><legend>Categorías</legend>
+            <Link to={irA('')} aria-current={!category ? 'page' : undefined} onClick={cerrar}>Todas<small className="num">{cuantos && n(cuantos.total)}</small></Link>
+            {(todasCats ? cats : cats.filter((c, i) => i < CATEGORIAS || c.slug === category)).map((c) => <Link key={c.id} to={irA(c.slug)} aria-current={c.slug === category ? 'page' : undefined} onClick={cerrar}>{c.name}<small className="num">{cuantos && n(cuantos.categories[c.slug])}</small></Link>)}
+            {cats.length > CATEGORIAS && <button type="button" className="filt__mas" onClick={() => setTodasCats((v) => !v)}>{todasCats ? 'Ver menos categorías' : `Ver las ${cats.length} categorías`}</button>}
+          </fieldset>
+        )}
         {visibles.length > 0 && (
           <fieldset><legend>Marca</legend>
             {visibles.map((m) => <label key={m.v}><input type="checkbox" checked={marcas.includes(m.v)} onChange={() => toggleMarca(m.v)} />{m.v}<small className="num">{n(m.n)}</small></label>)}
