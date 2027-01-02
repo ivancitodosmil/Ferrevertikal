@@ -60,7 +60,7 @@ export function Direccion({ contact = {}, className }) {
   return <a className={className} href={comoLlegar(contact)} target="_blank" rel="noreferrer" title={`${contact.address}. Cómo llegar`}><Icon name="pin" size={18} /><span>{calle}{resto.length > 0 && <span className="dir__x">,{resto.join(',')}</span>}</span></a>
 }
 
-/** Barra de categorías bajo el menú; la abierta queda siempre a la vista. El botón de la izquierda las muestra todas juntas. */
+/** Barra de categorías bajo el menú; la abierta queda siempre a la vista. El botón de la derecha las muestra todas juntas. */
 function CatBar() {
   const { data } = useAsync(listCategories, [])
   const { pathname } = useLocation()
@@ -81,8 +81,8 @@ function CatBar() {
   return (
     <nav className="catbar" aria-label="Categorías" ref={barra}>
       <div className="wrap">
-        <button type="button" className="catbar__b" aria-expanded={todas} aria-label="Ver todas las categorías" onClick={() => setTodas((v) => !v)}><Icon name="menu" size={22} strokeWidth={2.4} /></button>
         <div className="catbar__c" ref={ref}>{(data || []).map((c) => <NavLink key={c.id} to={`/catalogo/${c.slug}`}>{c.name}</NavLink>)}</div>
+        <button type="button" className="catbar__b" aria-expanded={todas} aria-label="Ver todas las categorías" onClick={() => setTodas((v) => !v)}><Icon name="menu" size={22} strokeWidth={2.4} /></button>
       </div>
       {todas && <div className="catbar__p"><div className="wrap">{(data || []).map((c) => <Link key={c.id} to={`/catalogo/${c.slug}`} onClick={() => setTodas(false)}><Icon name={c.icon} size={22} />{c.name}</Link>)}</div></div>}
     </nav>
