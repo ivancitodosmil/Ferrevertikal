@@ -31,7 +31,7 @@ export async function adminListProducts() {
     }))
   }
   // Supabase entrega máximo 1000 filas por consulta: se piden por bloques y solo las columnas que usan Resumen y Promociones
-  const cols = 'id, name, sku, unit, category_id, cost, price, stock, is_active, margin_pct, final_price, promotion_id'
+  const cols = 'id, name, sku, unit, category_id, cost, price, is_active, margin_pct, final_price, promotion_id'
   const block = (n, opts) => supabase.from('catalog_admin').select(cols, opts).order('name').order('id').range(n * 1000, n * 1000 + 999)
   const first = await block(0, { count: 'exact' })
   if (first.error) throw first.error
@@ -41,13 +41,13 @@ export async function adminListProducts() {
   return [first, ...rest].flatMap((r) => r.data)
 }
 
-/** Lista paginada para la tabla de productos. estado: '' | visibles | ocultos | sin-precio | sin-stock. Devuelve { rows, total }. */
+/** Lista paginada para la tabla de productos. estado: '' | visibles | ocultos | sin-precio. Devuelve { rows, total }. */
 export async function adminSearchProducts({ search = '', category = '', estado = '', page = 1, size = 50 } = {}) {
   const words = searchTerms(search)
   if (!supabase) {
     const rows = (await adminListProducts()).filter((p) => (!category || (category === 'sin' ? !p.category_id : p.category_id === category))
       && words.every((w) => normalize(`${p.name} ${p.sku} ${p.brand} ${p.category_name}`).includes(w))
-      && (estado !== 'visibles' || p.is_active) && (estado !== 'ocultos' || !p.is_active) && (estado !== 'sin-precio' || !(p.price > 0)) && (estado !== 'sin-stock' || p.stock <= 0))
+      && (estado !== 'visibles' || p.is_active) && (estado !== 'ocultos' || !p.is_active) && (estado !== 'sin-precio' || !(p.price > 0)))
     return { rows: rows.slice((page - 1) * size, page * size), total: rows.length }
   }
   let q = supabase.from('catalog_admin').select('*', { count: 'exact' })
@@ -55,7 +55,6 @@ export async function adminSearchProducts({ search = '', category = '', estado =
   if (estado === 'visibles') q = q.eq('is_active', true)
   if (estado === 'ocultos') q = q.eq('is_active', false)
   if (estado === 'sin-precio') q = q.eq('price', 0)
-  if (estado === 'sin-stock') q = q.lte('stock', 0)
   for (const w of words) q = q.ilike('search_text', `%${w}%`)
   const { data, error, count } = await q.order('name').order('id').range((page - 1) * size, page * size - 1)
   if (error) throw error
@@ -124,7 +123,7 @@ export async function saveProduct(values) {
     category_id: values.category_id || null,
     name: values.name, slug: values.slug || null, sku: values.sku || null, brand: values.brand || null,
     description: values.description || null, unit: values.unit || 'unidad',
-    cost: Number(values.cost || 0), price: Number(values.price || 0), stock: Number(values.stock || 0),
+    cost: Number(values.cost || 0), price: Number(values.price || 0),
     is_active: !!values.is_active, is_featured: !!values.is_featured,
   }
   if (!supabase) {
@@ -217,7 +216,7 @@ export async function deleteCategory(id) {
 // ----- Promociones -----
 export async function adminListPromotions() {
   if (!supabase) return demo.promotions
-  const { data, error } = await supabase.from('promotions').select('*').order('priority', { ascending: false }).order('created_at', { ascending: false })
+  const { data, error } = await supabase.from('promotions').select('*').order('created_at', { ascending: false })
   if (error) throw error
   return data
 }
@@ -233,7 +232,7 @@ export async function savePromotion(values) {
     keep_margin_pct: values.keep_margin_pct === '' || values.keep_margin_pct == null ? null : Number(values.keep_margin_pct),
     starts_at: values.starts_at ? new Date(values.starts_at).toISOString() : new Date().toISOString(),
     ends_at: values.ends_at ? new Date(values.ends_at).toISOString() : null,
-    is_active: !!values.is_active, priority: Number(values.priority || 0),
+    is_active: !!values.is_active,
   }
   if (!supabase) {
     if (values.id) { const i = demo.promotions.findIndex((p) => p.id === values.id); demo.promotions[i] = { ...demo.promotions[i], ...row }; return demo.promotions[i] }

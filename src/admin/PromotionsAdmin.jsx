@@ -5,7 +5,7 @@ import { money, priceProduct, promotionApplies, rawDiscountedPrice, minQty } fro
 import { MargenChip, Modal, Confirm, toLocalInput } from './shared'
 import Icon from '../components/Icons'
 
-const empty = { name: '', badge: '', description: '', discount_type: 'percent', discount_value: 10, scope: 'all', category_id: '', product_id: '', min_qty: 1, min_margin_pct: '', keep_margin_pct: '', starts_at: '', ends_at: '', is_active: true, priority: 0 }
+const empty = { name: '', badge: '', description: '', discount_type: 'percent', discount_value: 10, scope: 'all', category_id: '', product_id: '', min_qty: 1, min_margin_pct: '', keep_margin_pct: '', starts_at: '', ends_at: '', is_active: true }
 
 /** Convierte lo que hay en el formulario en una promoción "calculable" (números; vacíos → null). */
 const normalize = (v) => ({
@@ -29,7 +29,7 @@ export default function PromotionsAdmin() {
   return (
     <>
       <div className="admin__head"><h1>Promociones</h1><button className="btn btn--sm" onClick={() => setEditing({ ...empty })}>Nueva promoción</button></div>
-      <p className="aviso">Una promoción puede aplicar a todo el catálogo, a una categoría o a un producto. Con <strong>margen mínimo</strong> solo entran los productos que tengan ese margen o más; con <strong>margen a proteger</strong> el descuento se recorta para no bajar de ese margen. Con <strong>cantidad mínima</strong> mayor a 1 el descuento es <strong>por volumen</strong>: solo se aplica cuando el cliente lleva esa cantidad o más del mismo producto.</p>
+      <p className="aviso">Una promoción puede aplicar a todo el catálogo, a una categoría o a un producto. Con <strong>margen mínimo</strong> solo entran los productos que tengan ese margen o más; con <strong>margen a proteger</strong> el descuento se recorta para no bajar de ese margen. Con <strong>cantidad mínima</strong> mayor a 1 el descuento es <strong>por volumen</strong>: solo se aplica cuando el cliente lleva esa cantidad o más del mismo producto. Si un producto entra en varias promociones, el cliente paga siempre <strong>el precio más barato</strong>.</p>
       <div className="panel tabla-scroll">
         <table className="tabla">
           <thead><tr><th>Promoción</th><th>Descuento</th><th>Desde</th><th>Aplica a</th><th>Margen mín.</th><th>Protege</th><th>Vigencia</th><th>Productos</th><th>Estado</th><th></th></tr></thead>
@@ -103,7 +103,6 @@ function PromoForm({ initial, products, categories, onClose }) {
         <div className="form-grid">
           <label className="campo full">Nombre<input id="pr-name" required value={v.name} onChange={set('name')} placeholder="Ej.: Semana del constructor" /></label>
           <label className="campo">Etiqueta en la tarjeta<input id="pr-badge" value={v.badge || ''} onChange={set('badge')} placeholder="Ej.: -15 %" /></label>
-          <label className="campo">Prioridad<input id="pr-prio" type="number" value={v.priority} onChange={set('priority')} /><small>Si dos promociones aplican, gana el mejor precio; la prioridad desempata.</small></label>
           <label className="campo">Tipo de descuento<select id="pr-type" value={v.discount_type} onChange={set('discount_type')}><option value="percent">Porcentaje (%)</option><option value="fixed">Monto fijo (USD)</option></select></label>
           <label className="campo">Aplica a<select id="pr-scope" value={v.scope} onChange={set('scope')}><option value="all">Todo el catálogo</option><option value="category">Una categoría</option><option value="product">Un producto</option></select></label>
           {v.scope === 'category' && <label className="campo">Categoría<select id="pr-cat" required value={v.category_id || ''} onChange={set('category_id')}><option value="">Elige…</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}

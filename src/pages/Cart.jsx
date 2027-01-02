@@ -109,8 +109,8 @@ export default function Cart() {
       <section className="section"><div className="wrap"><div className="vacio">
         <h3>Pedido {done.code || ''} {cod ? 'registrado' : 'enviado'}</h3>
         <p className="muted">{cod
-          ? `${who} te llamará al ${done.phone} para confirmar stock, total y ${done.delivery === 'retiro' ? 'cuándo retirarlo en bodega' : 'la hora de entrega'}. ${done.delivery === 'retiro' ? 'Pagas al retirarlo.' : 'Pagas al recibirlo.'}`
-          : 'Envía el mensaje que se abrió en WhatsApp con el detalle de tu pedido. Te confirmamos stock, total y hora de entrega por ese mismo chat.'}</p>
+          ? `${who} te llamará al ${done.phone} para confirmar el total y ${done.delivery === 'retiro' ? 'cuándo retirarlo en bodega' : 'la hora de entrega'}. ${done.delivery === 'retiro' ? 'Pagas al retirarlo.' : 'Pagas al recibirlo.'}`
+          : 'Envía el mensaje que se abrió en WhatsApp con el detalle de tu pedido. Te confirmamos el total y la hora de entrega por ese mismo chat.'}</p>
         <div className="row">
           <a className="btn btn--wa" href={waLink(contact.whatsapp, cod ? aviso : whatsappMessage(done, ivaPct))} target="_blank" rel="noreferrer"><WhatsAppIcon /> {cod ? 'Avisar por WhatsApp' : 'Abrir WhatsApp de nuevo'}</a>
           <Link to="/catalogo" className="btn btn--outline">Seguir comprando</Link>
@@ -142,8 +142,7 @@ export default function Cart() {
                     <td>{i.image && <img src={i.image} alt="" />}</td>
                     <td><strong>{i.name}</strong><br /><small className="muted">{i.sku}, por {i.unit}</small>
                       {i.pide && <small className="cot__pide">En tu lista: {i.pide}</small>}
-                      {i.gone && <small className="cot__aviso">Ya no está disponible. No se incluye en tu pedido.</small>}
-                      {!i.gone && i.stock > 0 && i.qty > i.stock && <small className="cot__aviso">Hay {i.stock.toLocaleString('es-EC')} en bodega; te confirmamos el resto.</small>}</td>
+                      {i.gone && <small className="cot__aviso">Ya no está disponible. No se incluye en tu pedido.</small>}</td>
                     <td>
                       <div className="cantidad">
                         <button type="button" onClick={() => setQty(i.id, i.qty - 1)} aria-label="Menos">−</button>
@@ -163,7 +162,7 @@ export default function Cart() {
                 ))}
               </tbody>
             </table>
-            <p className="cot__nota">{ivaPct > 0 ? 'Precios con IVA incluido. ' : 'Precios finales. '}Los precios por volumen se aplican solos al llegar a la cantidad. Si un producto se agota, te avisamos antes de despachar.</p>
+            <p className="cot__nota">{ivaPct > 0 ? 'Precios con IVA incluido. ' : 'Precios finales. '}Los precios por volumen se aplican solos al llegar a la cantidad.</p>
           </div>
 
           <div className="cot__resumen">
@@ -177,7 +176,7 @@ export default function Cart() {
             {gone.length > 0 && b.total === 0 && <p className="error">Los productos de tu carrito ya no están disponibles. Busca un reemplazo en el catálogo.</p>}
             {error && <p className="error" role="alert">{error}</p>}
             <button type="button" className="btn btn--wa btn--lg" onClick={sendWhatsApp} disabled={!!busy || b.total === 0}><WhatsAppIcon /> {busy === 'whatsapp' ? 'Abriendo WhatsApp…' : 'Pedir todo esto por WhatsApp'}</button>
-            <p className="cot__ayuda">Tu lista completa le llega a {who} por WhatsApp. Te llama para confirmar stock, coordinar la entrega y <b>darte un descuento directo por volumen</b>.</p>
+            <p className="cot__ayuda">Tu lista completa le llega a {who} por WhatsApp. Te llama para confirmar tu pedido, coordinar la entrega y <b>darte un descuento directo por volumen</b>.</p>
 
             {(codEnabled || cardEnabled) && (<>
               <span className="cot__o">o déjanos tus datos y te llamamos</span>

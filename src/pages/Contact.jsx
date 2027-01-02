@@ -23,7 +23,7 @@ export default function Contact() {
         <div className="wrap contacto">
           <div className="contacto__intro">
             <h2>Hablemos de tu obra.<br /><em>Te respondemos hoy.</em></h2>
-            <p className="muted">Cotizaciones, disponibilidad de stock y entregas. Escríbenos por el medio que prefieras o déjanos tu mensaje.</p>
+            <p className="muted">Cotizaciones, pedidos y entregas. Escríbenos por el medio que prefieras o déjanos tu mensaje.</p>
             <div className="contacto__wa">
               <a className="btn btn--wa btn--lg" href={wa} target="_blank" rel="noreferrer"><WhatsAppIcon /> Escribir por WhatsApp</a>
               <small className="muted">Te atiende {contact.whatsapp_name || 'nuestro equipo'}, respuesta en minutos en horario de atención</small>

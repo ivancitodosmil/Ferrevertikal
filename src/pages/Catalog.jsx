@@ -21,7 +21,6 @@ export default function Catalog() {
   const sort = SORTS[params.get('orden')] ? params.get('orden') : 'relevancia'
   const tipo = params.get('tipo') || ''
   const promo = params.get('promo') === '1'
-  const stock = params.get('stock') === '1'
   const unidad = params.get('unidad') || ''
   const marcas = params.getAll('marca')
   const min = Math.max(0, Number(params.get('min')) || 0)
@@ -34,8 +33,8 @@ export default function Catalog() {
   const cats = useAsync(listCategories, [])
   const counts = useAsync(getCatalogCounts, [])
   const facets = useAsync(() => getFacets(category), [category])
-  const key = [category, search, sort, tipo, promo, stock, unidad, marcas, min, max].join('|')
-  const prods = useAsync(async () => ({ ...(await searchProducts({ category, search, sort, tipo, promo, stock, unidad, marcas, min, max, limit: page * PAGE_SIZE })), key }), [key, page])
+  const key = [category, search, sort, tipo, promo, unidad, marcas, min, max].join('|')
+  const prods = useAsync(async () => ({ ...(await searchProducts({ category, search, sort, tipo, promo, unidad, marcas, min, max, limit: page * PAGE_SIZE })), key }), [key, page])
   const ref = useReveal([prods.data])
   const current = (cats.data || []).find((c) => c.slug === category)
   const rows = prods.data?.rows || []
@@ -54,12 +53,11 @@ export default function Catalog() {
   const activos = [
     ...marcas.map((m) => [m, () => toggleMarca(m)]),
     (min || max) && [min && max ? `${money(min)} a ${money(max)}` : min ? `Desde ${money(min)}` : `Hasta ${money(max)}`, () => change((p) => { p.delete('min'); p.delete('max') })],
-    stock && ['En stock hoy', () => setParam('stock', '')],
     promo && ['En promoción', () => setParam('promo', '')],
     unidad && [`Por ${unidad}`, () => setParam('unidad', '')],
   ].filter(Boolean)
-  const limpiar = () => change((p) => ['marca', 'min', 'max', 'stock', 'promo', 'unidad'].forEach((k) => p.delete(k)))
-  const filtros = { facets: facets.data, marcas, toggleMarca, min, max, setPrecio: (a, b) => change((p) => { a ? p.set('min', a) : p.delete('min'); b ? p.set('max', b) : p.delete('max') }), stock, promo, unidad, setParam }
+  const limpiar = () => change((p) => ['marca', 'min', 'max', 'promo', 'unidad'].forEach((k) => p.delete(k)))
+  const filtros = { facets: facets.data, marcas, toggleMarca, min, max, setPrecio: (a, b) => change((p) => { a ? p.set('min', a) : p.delete('min'); b ? p.set('max', b) : p.delete('max') }), promo, unidad, setParam }
 
   return (
     <section className="wrap cata" ref={ref}>
@@ -95,7 +93,7 @@ export default function Catalog() {
           {prods.data && !loading && rows.length === 0 && (
             <div className="vacio">
               <h3>No encontramos productos{search ? ` para “${search}”` : ' con esos filtros'}</h3>
-              <p className="muted">Prueba con otra palabra o escríbenos: tenemos más en bodega de lo que ves aquí.</p>
+              <p className="muted">Prueba con otra palabra o escríbenos y te lo conseguimos.</p>
               <div className="row">
                 {activos.length > 0 && <button type="button" className="btn btn--sm" onClick={limpiar}>Quitar filtros</button>}
                 {search && category && <Link to={`/catalogo?q=${encodeURIComponent(search)}`} className="btn btn--sm">Buscar en todas las categorías</Link>}
@@ -120,7 +118,7 @@ export default function Catalog() {
 }
 
 /* En computadora es la columna izquierda; en celular, un panel a pantalla completa */
-function Filtros({ facets, marcas, toggleMarca, min, max, setPrecio, stock, promo, unidad, setParam, abierto, cerrar, total, limpiar }) {
+function Filtros({ facets, marcas, toggleMarca, min, max, setPrecio, promo, unidad, setParam, abierto, cerrar, total, limpiar }) {
   const [todas, setTodas] = useState(false)
   const caja = useRef(null)
   useEffect(() => {
@@ -160,8 +158,7 @@ function Filtros({ facets, marcas, toggleMarca, min, max, setPrecio, stock, prom
             <button type="submit" aria-label="Aplicar precio"><Icon name="next" size={18} /></button>
           </form>
         </fieldset>
-        <fieldset><legend>Disponibilidad</legend>
-          <label><input type="checkbox" checked={stock} onChange={(e) => setParam('stock', e.target.checked ? '1' : '')} />En stock hoy</label>
+        <fieldset><legend>Ofertas</legend>
           <label><input type="checkbox" checked={promo} onChange={(e) => setParam('promo', e.target.checked ? '1' : '')} />En promoción</label>
         </fieldset>
         {unidades.length > 1 && (

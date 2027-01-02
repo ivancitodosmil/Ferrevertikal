@@ -127,9 +127,6 @@ p { margin: 0; text-wrap: pretty; }
 .badge--ok { background: var(--ok); }
 .chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--concreto); color: var(--tinta); }
 .chip--ok { background: color-mix(in srgb, var(--ok) 15%, var(--superficie)); color: var(--ok); } .chip--no { background: color-mix(in srgb, var(--alerta) 15%, var(--superficie)); color: var(--alerta); } .chip--naranja { background: var(--naranja-suave); color: color-mix(in srgb, var(--naranja) 70%, var(--tinta)); }
-.stock { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; }
-.stock::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.stock--ok { color: var(--ok); } .stock--no { color: var(--alerta); }
 
 /* Formularios */
 .campo { display: grid; gap: 6px; font-size: 0.86rem; font-weight: 600; }
@@ -262,7 +259,6 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .card__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
 .card:hover .card__img img { transform: scale(1.05); }
 .card__img .badge { position: absolute; top: 12px; left: 12px; box-shadow: var(--sombra-sm); }
-.card__img .stock { position: absolute; right: 12px; bottom: 12px; background: var(--superficie); padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; box-shadow: var(--sombra-sm); }
 .card__body { padding: 16px 16px 10px; display: grid; gap: 5px; align-content: start; }
 .card__cat { font-size: 0.7rem; color: var(--acero); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
 .card__name { font-size: 1.02rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -602,11 +598,12 @@ a.ccard:hover { transform: translateY(-3px); box-shadow: var(--sombra); border-c
 .modal__box { background: var(--superficie); border-radius: var(--radius); width: min(100%, 860px); max-height: calc(100vh - 32px); overflow-y: auto; padding: 24px; display: grid; gap: 18px; }
 .modal__box h2 { font-size: 1.4rem; }
 .imgs { display: flex; gap: 10px; flex-wrap: wrap; }
-.imgs figure { margin: 0; position: relative; width: 120px; }
-.imgs img { width: 120px; height: 90px; object-fit: cover; border: 2px solid var(--linea); }
+.imgs figure { margin: 0; width: 180px; }
+.imgs img { display: block; width: 100%; height: 130px; object-fit: contain; background: #fff; border: 2px solid var(--linea); }
 .imgs figure.primary img { border-color: var(--naranja); }
-.imgs figcaption { display: flex; gap: 4px; margin-top: 4px; }
-.imgs figcaption button { font-size: 0.72rem; padding: 3px 6px; background: var(--concreto); }
+.imgs figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.imgs figcaption button { min-height: 32px; padding: 4px 10px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; background: var(--concreto); }
+.imgs figcaption .imgs__q { order: 9; flex: 1 0 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; color: var(--alerta); } .imgs__q:hover { background: color-mix(in srgb, var(--alerta) 14%, var(--superficie)); } .imgs__q svg { stroke: currentColor; fill: none; }
 .dropzone { border: 2px dashed var(--linea); padding: 20px; text-align: center; color: var(--acero); display: grid; gap: 8px; justify-items: center; }
 .dropzone.over { border-color: var(--naranja); background: var(--naranja-suave); }
 .login { min-height: 100vh; display: grid; place-items: center; background: #22252a; padding: 16px; }
@@ -689,7 +686,6 @@ a.ccard:hover { transform: translateY(-3px); box-shadow: var(--sombra); border-c
 .toast a { color: #ffb37f; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; padding: 4px; }
 @keyframes aviso { from { opacity: 0; transform: translate(-50%, 16px); } }
 .referencial { position: absolute; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; background: rgba(8, 9, 10, 0.72); color: #fff; }
-.compra__falta { color: color-mix(in srgb, var(--naranja) 75%, var(--tinta)); font-weight: 600; }
 .cot__fuera { opacity: 0.6; } .cot__fuera strong { text-decoration: line-through; }
 .cot__aviso { display: block; margin-top: 4px; color: var(--alerta); font-weight: 600; }
 
@@ -715,7 +711,7 @@ a.ccard:hover { transform: translateY(-3px); box-shadow: var(--sombra); border-c
   .card__body { padding: 12px 10px 6px; } .card__foot { padding: 6px 10px 12px; }
   .card__name { font-size: 0.92rem; -webkit-line-clamp: 3; } .card__meta { font-size: 0.74rem; overflow-wrap: anywhere; }
   .precio__final { font-size: 1.18rem; } .card__add { padding: 11px 6px; font-size: 0.84rem; gap: 5px; }
-  .card__img .badge { top: 8px; left: 8px; } .card__img .stock { right: 8px; bottom: 8px; }
+  .card__img .badge { top: 8px; left: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .sug, .toast, .cartbar { animation: none; } }
 
@@ -767,7 +763,6 @@ a.ccard:hover { transform: translateY(-3px); box-shadow: var(--sombra); border-c
 .tienda .grid--3 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); } .tienda .grid--4 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
 .tienda .card { box-shadow: var(--sombra-sm); } .tienda .card:hover { transform: translateY(-3px); } .tienda .card:hover .card__img img { transform: scale(1.03); }
 .tienda .card__cat { text-transform: none; letter-spacing: 0; font-size: 0.8rem; } .tienda .card__name:hover { color: var(--naranja-txt); }
-.stock--poco { color: var(--naranja-txt, #b5470c); }
 .tienda .precio__final { font-family: var(--display); font-size: 1.65rem; }
 .tienda .card__add, :root[data-theme="dark"] .tienda .card__add { background: var(--naranja); color: var(--sobre-naranja); border-radius: 999px; min-height: 44px; } .tienda .card__add:hover, :root[data-theme="dark"] .tienda .card__add:hover { background: #ff8640; color: var(--sobre-naranja); }
 .tienda .producto { grid-template-columns: 1.15fr 1fr; } .tienda .compra .precio__final { font-size: 2.7rem; } .tienda .compra { box-shadow: var(--sombra); border-color: transparent; }

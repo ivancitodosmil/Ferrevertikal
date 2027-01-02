@@ -1,4 +1,4 @@
-// Productos que se muestran en la portada, por su dirección (slug). Precio, foto y stock salen siempre del catálogo:
+// Productos que se muestran en la portada, por su dirección (slug). Precio y foto salen siempre del catálogo:
 // si un producto se oculta desde el panel, deja de aparecer aquí.
 export const VITRINA = [ // cada recuadro va rotando entre sus productos
   ['cemento-guapan-50-kg', 'ladrillo-visto-susudel', 'carretilla-reforzada-roja-mineria'],

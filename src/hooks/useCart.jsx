@@ -31,7 +31,7 @@ export function CartProvider({ children }) {
         if (found) return cur.map((i) => (i.id === p.id ? { ...i, qty: i.qty + qty, pide: [i.pide, pide].filter(Boolean).join(', ') } : i))
         return [...cur, {
           id: p.id, name: p.name, sku: p.sku, unit: p.unit, price: p.price, final_price: p.final_price,
-          promotion_name: p.promotion_name || null, volume_tiers: p.volume_tiers || [], image: p.images?.[0]?.url, stock: Number(p.stock), qty, pide,
+          promotion_name: p.promotion_name || null, volume_tiers: p.volume_tiers || [], image: p.images?.[0]?.url, qty, pide,
         }]
       }),
       setQty: (id, qty) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, qty: Math.max(1, Math.floor(qty) || 1) } : i))),
@@ -43,7 +43,7 @@ export function CartProvider({ children }) {
       sync: (rows) => setItems((cur) => cur.map((i) => {
         const r = (rows || []).find((x) => x.id === i.id)
         if (!r) return { ...i, gone: true }
-        return { ...i, gone: false, stock: Number(r.stock), name: r.name, unit: r.unit, price: r.price, final_price: r.final_price, promotion_name: r.promotion_name || null, volume_tiers: r.volume_tiers || [], image: r.images?.[0]?.url ?? i.image }
+        return { ...i, gone: false, name: r.name, unit: r.unit, price: r.price, final_price: r.final_price, promotion_name: r.promotion_name || null, volume_tiers: r.volume_tiers || [], image: r.images?.[0]?.url ?? i.image }
       })),
     }
   }, [items])

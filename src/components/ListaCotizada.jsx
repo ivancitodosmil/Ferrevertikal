@@ -24,7 +24,7 @@ function Cambiar({ id, linea, onElegir }) {
       {ops.map((p) => (
         <button type="button" key={p.id} onClick={() => onElegir(p)}>
           {p.images?.[0] ? <img src={p.images[0].url} alt="" loading="lazy" /> : <span />}
-          <span>{p.name}{Number(p.stock) <= 0 && <small>Bajo pedido</small>}</span><b className="num">{money(p.final_price)}</b>
+          <span>{p.name}</span><b className="num">{money(p.final_price)}</b>
         </button>
       ))}
       {!ops.length && <p>{hallados ? 'No encontramos nada con ese nombre.' : 'Escribe el nombre del producto para buscarlo.'}</p>}
@@ -59,7 +59,7 @@ export default function ListaCotizada({ res, foto, titulo }) {
                 {l.p?.images?.[0] ? <img src={l.p.images[0].url} alt="" /> : <span className="lis__sin"><Icon name={l.p ? 'materiales' : 'search'} size={26} /></span>}
                 <div className="lis__n">
                   <strong>{l.p ? l.p.name : 'No lo encontramos en el catálogo'}</strong>
-                  {l.p && <small className="num">{money(unitPriceFor(l.p, l.qty).unit_price)} por {l.p.unit}{Number(l.p.stock) <= 0 ? ', bajo pedido' : ''}</small>}
+                  {l.p && <small className="num">{money(unitPriceFor(l.p, l.qty).unit_price)} por {l.p.unit}</small>}
                 </div>
                 {l.p && <div className="cantidad">
                   <button type="button" onClick={() => poner(l.n, { qty: Math.max(1, l.qty - 1) })} aria-label="Menos">−</button>

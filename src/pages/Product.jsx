@@ -34,7 +34,6 @@ export default function Product() {
   const up = unitPriceFor(p, qty) // precio unitario según la cantidad elegida (aplica el precio por volumen si lo alcanza)
   const onAdd = () => { add(p, qty); flyToCart(foto.current); toast(`${qty} × ${p.name} en tu carrito`, { to: '/carrito', label: 'Ver carrito' }) }
   const waText = encodeURIComponent(`Hola, quiero pedir ${qty} ${plural(p.unit, qty)} de ${p.name} (${p.sku || ''}) a ${money(up.unit_price)} c/u. ¿Tienen disponible?`)
-  const stock = Number(p.stock)
   const priceLabel = up.tier
     ? `, ${up.tier.promotion_name || 'Precio por volumen'} (desde ${up.tier.min_qty} ${plural(p.unit, up.tier.min_qty)})`
     : p.promotion_name ? `, ${p.promotion_name}` : ''
@@ -83,7 +82,6 @@ export default function Product() {
                   {up.next_tier && <small>Lleva {up.next_tier.min_qty - qty} más y pagas {money(up.next_tier.unit_price)} por {p.unit}.</small>}
                 </div>
               )}
-              <span className={`stock ${stock > 0 ? 'stock--ok' : 'stock--no'}`}>{stock > 0 ? `En stock: ${stock.toLocaleString('es-EC')} ${plural(p.unit, stock)} disponibles` : 'Bajo pedido, consulta el tiempo de entrega'}</span>
               <div className="compra__row">
                 <div className="cantidad" aria-label="Cantidad">
                   <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Menos">−</button>
@@ -92,7 +90,6 @@ export default function Product() {
                 </div>
                 <button className="btn btn--lg" onClick={onAdd}><Icon name="plus" /> Agregar al carrito</button>
               </div>
-              {stock > 0 && qty > stock && <small className="compra__falta">Tenemos {stock.toLocaleString('es-EC')} en bodega. Al confirmar tu pedido te decimos cuándo llega el resto.</small>}
               {qty > 1 && <small className="muted num">Total por {qty} {plural(p.unit, qty)}: <b>{money(qty * up.unit_price)}</b></small>}
               <a className="btn btn--wa btn--block" href={`https://wa.me/${contact.whatsapp || ''}?text=${waText}`} target="_blank" rel="noreferrer">Pedir por WhatsApp</a>
               <div className="compra__nota">

@@ -67,7 +67,7 @@ Sin `.env` la web arranca en **modo demostración** con datos locales
 
 `http://localhost:5173/admin` → inicia sesión con el superadmin creado en el script.
 
-- **Productos**: costo, precio, stock, categoría, fotos (arrastrar y soltar → bucket de Supabase).
+- **Productos**: costo, precio, categoría, fotos (arrastrar y soltar → bucket de Supabase).
   El margen se calcula solo. El costo nunca se expone al público.
 - **Promociones**: % o monto fijo; a todo el catálogo, una categoría o un producto.
   - *Margen mínimo*: solo entran los productos con ese margen o más.

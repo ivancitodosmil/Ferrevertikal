@@ -38,7 +38,7 @@ const ORDER = {
 }
 
 /** Productos visibles con filtros, orden y paginación en el servidor. Devuelve { rows, total }. */
-export async function searchProducts({ category, tipo, search, promo, featured, sort = 'relevancia', limit = PAGE_SIZE, exclude, marcas = [], min, max, stock, unidad } = {}) {
+export async function searchProducts({ category, tipo, search, promo, featured, sort = 'relevancia', limit = PAGE_SIZE, exclude, marcas = [], min, max, unidad } = {}) {
   const words = searchTerms(search)
   const order = ORDER[sort] || ORDER.relevancia
   if (!supabase) {
@@ -46,7 +46,7 @@ export async function searchProducts({ category, tipo, search, promo, featured, 
       const text = normalize(`${p.name} ${p.sku} ${p.brand} ${p.tipo || ''}`)
       return (!category || p.category_slug === category) && (!tipo || p.tipo === tipo) && (!promo || p.discount_pct > 0)
         && (!featured || p.is_featured) && p.id !== exclude && (!marcas.length || marcas.includes(p.brand)) && (!min || p.final_price >= min) && (!max || p.final_price <= max)
-        && (!stock || p.stock > 0) && (!unidad || p.unit === unidad) && words.every((w) => text.includes(w))
+        && (!unidad || p.unit === unidad) && words.every((w) => text.includes(w))
     }).sort((x, y) => {
       for (const [k, asc] of order) {
         const d = typeof x[k] === 'string' ? x[k].localeCompare(y[k]) : Number(x[k]) - Number(y[k])
@@ -65,7 +65,6 @@ export async function searchProducts({ category, tipo, search, promo, featured, 
   if (marcas.length) q = q.in('brand', marcas)
   if (min) q = q.gte('final_price', min)
   if (max) q = q.lte('final_price', max)
-  if (stock) q = q.gt('stock', 0)
   if (unidad) q = q.eq('unit', unidad)
   for (const w of words) q = q.ilike('search_text', `%${w}%`)
   for (const [k, asc] of order) q = q.order(k, { ascending: asc })

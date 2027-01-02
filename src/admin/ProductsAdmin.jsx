@@ -6,7 +6,7 @@ import { money, salePrice } from '../lib/pricing'
 import { GananciaChip, Modal, Confirm } from './shared'
 import Icon from '../components/Icons'
 
-const empty = { name: '', sku: '', brand: '', category_id: '', unit: 'unidad', cost: '', price: '', stock: 0, description: '', is_active: true, is_featured: false }
+const empty = { name: '', sku: '', brand: '', category_id: '', unit: 'unidad', cost: '', price: '', description: '', is_active: true, is_featured: false }
 
 const SIZE = 50
 
@@ -38,14 +38,14 @@ export default function ProductsAdmin() {
         <div className="toolbar__ctl">
           <input id="p-buscar" type="search" className="toolbar__q" placeholder="Nombre, código o marca" aria-label="Buscar producto" value={q} onChange={(e) => setQ(e.target.value)} />
           <select aria-label="Categoría" value={f.category} onChange={filter('category')}><option value="">Todas las categorías</option>{(cats.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="sin">Sin categoría</option></select>
-          <select aria-label="Estado" value={f.estado} onChange={filter('estado')}><option value="">Todos los estados</option><option value="visibles">Visibles</option><option value="ocultos">Ocultos</option><option value="sin-precio">Sin precio</option><option value="sin-stock">Sin stock</option></select>
+          <select aria-label="Estado" value={f.estado} onChange={filter('estado')}><option value="">Todos los estados</option><option value="visibles">Visibles</option><option value="ocultos">Ocultos</option><option value="sin-precio">Sin precio</option></select>
         </div>
         <span className="toolbar__count num"><b>{total.toLocaleString('es-EC')}</b> productos</span>
       </div>
       <div className="panel tabla-scroll">
         {prods.error && <p className="error">{String(prods.error.message)}</p>}
         <table className="tabla tabla--prod">
-          <thead><tr><th></th><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Ganancia</th><th>Con promoción</th><th>Stock</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Producto</th><th>Categoría</th><th>Costo</th><th>Precio</th><th>Ganancia</th><th>Con promoción</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             {rows.map((p) => (
               <tr key={p.id}>
@@ -56,7 +56,6 @@ export default function ProductsAdmin() {
                 <td className="num" data-t="Precio"><strong>{money(p.price)}</strong></td>
                 <td data-t="Ganancia"><GananciaChip cost={p.cost} price={p.price} /></td>
                 <td className={`num ${p.promotion_id ? '' : 'solo-pc'}`} data-t="Con promoción">{p.promotion_id ? <><strong>{money(p.final_price)}</strong><br /><span className="chip chip--naranja">{p.badge || p.promotion_name}</span></> : <span className="muted">—</span>}</td>
-                <td className="num" data-t="Stock">{p.stock}</td>
                 <td data-t="Estado">{p.is_active && p.price > 0 ? <span className="chip chip--ok">Activo</span> : p.is_active ? <span className="chip chip--no">Falta precio</span> : <span className="chip chip--no">Oculto</span>} {p.is_featured && <span className="chip">Destacado</span>}</td>
                 <td><div className="acciones">
                   <button className="btn btn--outline btn--sm btn--icon" onClick={() => setEditing(p)} aria-label="Editar"><Icon name="edit" size={16} /></button>
@@ -64,7 +63,7 @@ export default function ProductsAdmin() {
                 </div></td>
               </tr>
             ))}
-            {rows.length === 0 && !prods.loading && <tr><td colSpan="10" className="estado">No hay productos con estos filtros.</td></tr>}
+            {rows.length === 0 && !prods.loading && <tr><td colSpan="9" className="estado">No hay productos con estos filtros.</td></tr>}
           </tbody>
         </table>
         {pages > 1 && (
@@ -123,6 +122,16 @@ function ProductForm({ initial, categories, margins, onClose }) {
       }
     } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
   }
+  const quitar = async (im) => {
+    setErr(null)
+    try {
+      await deleteImage(im)
+      const quedan = images.filter((x) => x.id !== im.id)
+      const sigue = im.is_primary && quedan[0] // siempre queda una foto principal
+      if (sigue) await setPrimaryImage(sigue)
+      setImages(quedan.map((x) => (sigue && x.id === sigue.id ? { ...x, is_primary: true } : x)))
+    } catch (ex) { setErr(`No se pudo quitar la imagen: ${ex.message}`) }
+  }
   const addUrl = async () => {
     if (!url || !v.id) return
     const img = await addImageByUrl(v.id, url, images.length === 0); setImages((c) => [...c, img]); setUrl('')
@@ -139,7 +148,6 @@ function ProductForm({ initial, categories, margins, onClose }) {
           <label className="campo">Unidad de venta<input id="f-unit" value={v.unit} onChange={set('unit')} placeholder="unidad, saco, quintal, metro…" /></label>
           <label className="campo">Costo (USD)<input id="f-cost" type="number" step="any" min="0" value={v.cost} onChange={setAuto('cost')} /><small>Lo que te cuesta, con IVA. Nunca se muestra al público.</small></label>
           <label className="campo">Precio de venta (USD)<input id="f-price" type="number" step="0.01" min="0" required value={v.price} onChange={set('price')} /><small>Ganancia: <GananciaChip cost={v.cost} price={v.price} />{sug && Number(v.price) !== sug.price && <>, <button type="button" className="enlace" onClick={() => setV((s) => ({ ...s, price: sug.price }))}>Usar {money(sug.price)} (con {sug.pct} % de la categoría)</button></>}</small></label>
-          <label className="campo">Stock<input id="f-stock" type="number" min="0" step="any" value={v.stock} onChange={set('stock')} /></label>
           <label className="campo full">Descripción<textarea id="f-desc" rows="3" value={v.description || ''} onChange={set('description')} /></label>
           <label className="campo campo--check"><input id="f-active" type="checkbox" checked={!!v.is_active} onChange={set('is_active')} />Visible en la web</label>
           <label className="campo campo--check"><input id="f-feat" type="checkbox" checked={!!v.is_featured} onChange={set('is_featured')} />Destacado en inicio</label>
@@ -161,7 +169,7 @@ function ProductForm({ initial, categories, margins, onClose }) {
                     {!im.is_primary && <button type="button" onClick={async () => { await setPrimaryImage(im); setImages((c) => c.map((x) => ({ ...x, is_primary: x.id === im.id }))) }}>Principal</button>}
                     {im.is_primary && <span className="chip chip--naranja">Principal</span>}
                     {im.is_reference && <span className="chip">Referencial</span>}
-                    <button type="button" onClick={async () => { await deleteImage(im); setImages((c) => c.filter((x) => x.id !== im.id)) }}>Quitar</button>
+                    <button type="button" className="imgs__q" onClick={() => quitar(im)}><Icon name="trash" size={16} /> Quitar</button>
                   </figcaption>
                 </figure>
               ))}

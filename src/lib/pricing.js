@@ -44,12 +44,11 @@ export function applyPromotion(promo, product) {
   return Math.max(0, candidate)
 }
 
-/** Mejor promoción y precio final de un producto llevando `qty` unidades. */
+/** La promoción que deja el producto más barato, y su precio final, llevando `qty` unidades. */
 export function bestPromotion(product, promotions = [], qty = 1, now = new Date()) {
   const price = Number(product.price)
   let best = null, bestPromo = null
-  const sorted = [...promotions].sort((a, b) => (b.priority || 0) - (a.priority || 0))
-  for (const promo of sorted) {
+  for (const promo of promotions) {
     if (!promotionApplies(promo, product, now, qty)) continue
     const candidate = applyPromotion(promo, product)
     // un descuento que dejaría el producto gratis (monto fijo mayor que el precio) no se aplica

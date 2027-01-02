@@ -1,7 +1,7 @@
 // Cotizar por foto: la foto puede ser de una pieza o de una lista de materiales escrita.
 // Gemini mira la foto y solo puede elegir productos que existen en el catálogo.
 // La clave GEMINI_API_KEY vive en el servidor (Vercel o .env); nunca llega al navegador.
-// Precio, stock y nombre salen siempre de la base de datos, no de la IA.
+// Precio y nombre salen siempre de la base de datos, no de la IA.
 
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const FORMATOS = ['image/webp', 'image/jpeg', 'image/png', 'image/heic', 'image/heif']
@@ -142,7 +142,7 @@ async function catalogoLigero() {
   if (guardado.filas && Date.now() - guardado.t < 5 * 60_000) return guardado.filas
   const filas = []
   for (let n = 0; ; n += 3) {
-    const pags = await Promise.all([n, n + 1, n + 2].map((i) => db(`catalog_public?select=id,name,tipo,unit,stock,search_text&order=id&limit=1000&offset=${i * 1000}`)))
+    const pags = await Promise.all([n, n + 1, n + 2].map((i) => db(`catalog_public?select=id,name,tipo,unit,search_text&order=id&limit=1000&offset=${i * 1000}`)))
     filas.push(...pags.flat())
     if (pags[2].length < 1000) break
   }
@@ -156,7 +156,7 @@ function candidatos(linea, filas) {
   const sueltas = [...new Set(partes(linea.nombre).filter((p) => p.length > 2 || /\d/.test(p)))]
   const puntos = (p) => {
     const base = (linea.tipos.includes(p.tipo) ? 4 : 0) + palabras.reduce((n, w) => n + (p.search_text?.includes(w) ? 3 : 0), 0)
-    return base && base + sueltas.reduce((n, w) => n + (p.partes.has(w) ? 2 : 0), 0) + (Number(p.stock) > 0 ? 1 : 0)
+    return base && base + sueltas.reduce((n, w) => n + (p.partes.has(w) ? 2 : 0), 0)
   }
   return filas.map((p) => [puntos(p), p]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).slice(0, 30).map(([, p]) => p)
 }
@@ -177,7 +177,7 @@ async function armarLista(leidas, cliente) {
   const tandas = []
   for (let i = 0; i < lineas.length; i += 10) tandas.push(lineas.slice(i, i + 10).map((_, k) => i + k))
   const respuestas = await Promise.all(tandas.map((ns) => gemini(`Atiendes una ferretería en Loja, Ecuador. Un cliente mandó su lista de materiales. Para cada renglón elige de sus candidatos, por número, el producto que pide. ${DATO}${cliente}
-- El primero de "opciones" es tu recomendado: el mismo artículo y la misma medida. Entre iguales, prefiere el que dice "hay" y el de uso más común en obra. Elige el artículo completo antes que su tapa, placa o repuesto, salvo que pida eso.
+- El primero de "opciones" es tu recomendado: el mismo artículo y la misma medida. Entre iguales, prefiere el de uso más común en obra. Elige el artículo completo antes que su tapa, placa o repuesto, salvo que pida eso.
 - Las demás opciones sirven para que el cliente cambie: otra marca o presentación, o las medidas más comunes si el renglón no dice medida.
 - Todas las opciones tienen que ser ese mismo artículo, no algo del mismo material o de uso parecido: un tablero de madera no es una puerta y una laca para ladrillo no es un ladrillo.
 - Para comparar puedes pasar pies a metros (12 pies es la plancha de 3,60 m).
@@ -187,7 +187,7 @@ async function armarLista(leidas, cliente) {
 - No inventes medidas ni precios, y no conviertas cantidades.
 
 ${ns.map((n) => `Renglón ${n}: ${JSON.stringify(lineas[n].texto)} (se lee: ${JSON.stringify(lineas[n].nombre)}${lineas[n].unidad ? `, en ${JSON.stringify(lineas[n].unidad)}` : ''})
-${grupos[n].map((p, i) => `${i}|${p.name}|por ${p.unit}|${Number(p.stock) > 0 ? 'hay' : 'sin stock'}`).join('\n') || '(sin candidatos)'}`).join('\n\n')}`, null, ARMAR, 9000)))
+${grupos[n].map((p, i) => `${i}|${p.name}|por ${p.unit}`).join('\n') || '(sin candidatos)'}`).join('\n\n')}`, null, ARMAR, 9000)))
 
   const elegido = new Map(respuestas.flatMap((r) => r.renglones).map((r) => [r.renglon, r]))
   const ids = lineas.map((_, n) => [...new Set((elegido.get(n)?.opciones || []).map((i) => grupos[n][i]?.id).filter(Boolean))].slice(0, 4))
@@ -243,14 +243,14 @@ export async function POST(request) {
     const filas = [...new Map(grupos.flat().map((p) => [p.id, p])).values()].slice(0, 400)
     if (!filas.length) return json({ estado: 'no_hay', nombre: visto.nombre, iguales: [], alternativas: [], consejo: '', pregunta: '' })
 
-    const catalogo = filas.map((p, i) => `${i}|${p.name}|${p.tipo || ''}|${Number(p.stock) > 0 ? 'hay' : 'sin stock'}`).join('\n')
+    const catalogo = filas.map((p, i) => `${i}|${p.name}|${p.tipo || ''}`).join('\n')
     const r = await gemini(`Atiendes una ferretería en Loja, Ecuador. El cliente busca lo de la foto (parece: ${JSON.stringify(visto.nombre)}).${cliente}
 Elige de nuestro catálogo, por número. ${DATO}
 - "iguales": solo si es el mismo artículo; compara la forma, el material y el uso con la foto. Si la medida no se ve, incluye las más comunes y pregunta la medida.
-- "alternativas": si no lo tenemos o no hay stock, otros que de verdad cumplan la misma función. No rellenes por rellenar. Nunca pongas como alternativa otra medida o capacidad de varilla, hierro estructural, cable o breaker: no son reemplazo seguro.
-- No inventes medidas, precios ni productos, y no des precios en el consejo. Prefiere los que dicen "hay".
+- "alternativas": si no lo tenemos, otros que de verdad cumplan la misma función. No rellenes por rellenar. Nunca pongas como alternativa otra medida o capacidad de varilla, hierro estructural, cable o breaker: no son reemplazo seguro.
+- No inventes medidas, precios ni productos, y no des precios en el consejo.
 
-número|nombre|tipo|stock
+número|nombre|tipo
 ${catalogo}`, foto, ELEGIR)
 
     const usados = new Set()
