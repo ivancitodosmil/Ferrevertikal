@@ -4,7 +4,7 @@ import Footer from './Footer'
 import { useAsync } from '../hooks/useAsync'
 import { getSettings } from '../services/catalog'
 import { WhatsAppIcon } from './Icons'
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { DEFAULT_IVA, waLink } from '../lib/orders'
 import { useCart } from '../hooks/useCart'
 import { money } from '../lib/pricing'
@@ -29,16 +29,31 @@ function CartBar() {
   )
 }
 
+let yaSaludo = false
 /** Botón de WhatsApp siempre a mano. En una ficha, el mensaje ya lleva el enlace del producto. */
-function WhatsAppFlotante({ numero }) {
+function WhatsAppFlotante({ numero, nombre }) {
   const { pathname } = useLocation()
+  const [saludo, setSaludo] = useState(false)
+  // En una ficha el saludo sale al entrar. En las demás, una vez por visita y cuando ya bajó: arriba taparía el título y los filtros.
+  useEffect(() => {
+    const ficha = pathname.startsWith('/producto/')
+    if (pathname === '/cotizar-foto' || (!ficha && yaSaludo)) return
+    let desde = null, cierra
+    const abrir = () => { desde = window.scrollY; yaSaludo = true; setSaludo(true); cierra = setTimeout(() => setSaludo(false), 8000) }
+    const abre = ficha ? setTimeout(abrir, 900) : null
+    const mover = () => {
+      if (desde == null) { if (!ficha && window.scrollY > 500) abrir() } else if (Math.abs(window.scrollY - desde) > 700) setSaludo(false)
+    }
+    window.addEventListener('scroll', mover, { passive: true })
+    return () => { clearTimeout(abre); clearTimeout(cierra); window.removeEventListener('scroll', mover); setSaludo(false) }
+  }, [pathname])
   const texto = pathname.startsWith('/producto/')
     ? `Hola, me interesa este producto: ${window.location.origin}${pathname}`
     : 'Hola, quiero información de Ferre Vertikal'
   return (
-    <a className="wa" href={waLink(numero, texto)} target="_blank" rel="noreferrer" aria-label="Escribir por WhatsApp">
-      <WhatsAppIcon />
-      {!['/', '/cotizar-foto'].includes(pathname) && <span className="wa__t" aria-hidden="true">¿Te ayudamos?</span>}
+    <a className={`wa ${saludo ? 'wa--on' : ''}`} href={waLink(numero, texto)} target="_blank" rel="noreferrer" aria-label="Escribir por WhatsApp">
+      <span className="wa__t" aria-hidden="true"><b>¿Necesitas ayuda?</b>Escríbele a {nombre || 'un asesor'}</span>
+      <span className="wa__i"><WhatsAppIcon /></span>
     </a>
   )
 }
@@ -54,7 +69,7 @@ export default function Layout() {
       <main className={pathname === '/' ? undefined : 'tienda'}><Outlet /></main>
       <Footer />
       <CartBar />
-      {wa && <WhatsAppFlotante numero={wa} />}
+      {wa && <WhatsAppFlotante numero={wa} nombre={settings.contact?.whatsapp_name} />}
     </SettingsCtx.Provider>
   )
 }
