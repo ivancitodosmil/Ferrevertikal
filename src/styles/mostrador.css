@@ -20,12 +20,12 @@ body { line-height: 1.5; }
 .btn--wa svg { fill: currentColor; stroke: none; width: 20px; height: 20px; }
 :root[data-theme="dark"] .btn--carbon { --bg: #343a43; } :root[data-theme="dark"] .btn--carbon:hover { background: #454c57; }
 
-/* Dirección: franja sobre el menú; se va al bajar y deja fijo solo el buscador */
-.dirbar { min-height: 40px; background: var(--naranja); color: var(--sobre-naranja); font-size: 0.95rem; font-weight: 600; }
-.dirbar a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding-block: 6px; line-height: 1.25; }
-.dirbar svg { flex: none; } .dirbar b { flex: none; margin-left: 8px; text-decoration: underline; text-underline-offset: 3px; } .dirbar a:hover span { text-decoration: underline; text-underline-offset: 3px; }
-.dirbar a:focus-visible { outline-color: currentColor; outline-offset: -4px; }
-@media (max-width: 600px) { .dirbar, .dirbar a { min-height: 44px; } .dirbar { font-size: 0.86rem; } .dirbar a { gap: 6px; } .dirbar b { display: none; } }
+/* Dirección: línea discreta del mismo fondo que el menú y alineada con el logo; se va al bajar. El naranja queda para comprar */
+.dirbar { min-height: 36px; background: var(--header-bg); color: var(--acero); font-size: 0.88rem; }
+.dirbar a { display: flex; align-items: center; gap: 7px; min-height: 36px; padding-top: 8px; line-height: 1.25; }
+.dirbar svg { flex: none; color: var(--naranja); } .dirbar b { flex: none; margin-left: 6px; color: var(--tinta); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } .dirbar a:hover span { color: var(--tinta); }
+.dirbar a:focus-visible { outline-offset: -4px; }
+@media (max-width: 600px) { .dirbar, .dirbar a { min-height: 44px; } .dirbar a { padding-block: 4px 0; } .dirbar b { display: none; } }
 
 /* Cabecera */
 .header { backdrop-filter: none; border-bottom: 0; }
