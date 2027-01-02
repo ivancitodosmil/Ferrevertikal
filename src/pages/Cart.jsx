@@ -141,6 +141,7 @@ export default function Cart() {
                   <tr key={i.id} className={i.gone ? 'cot__fuera' : ''}>
                     <td>{i.image && <img src={i.image} alt="" />}</td>
                     <td><strong>{i.name}</strong><br /><small className="muted">{i.sku}, por {i.unit}</small>
+                      {i.pide && <small className="cot__pide">En tu lista: {i.pide}</small>}
                       {i.gone && <small className="cot__aviso">Ya no está disponible. No se incluye en tu pedido.</small>}
                       {!i.gone && i.stock > 0 && i.qty > i.stock && <small className="cot__aviso">Hay {i.stock.toLocaleString('es-EC')} en bodega; te confirmamos el resto.</small>}</td>
                     <td>

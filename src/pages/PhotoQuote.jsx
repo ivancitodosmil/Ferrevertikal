@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icons'
 import ProductCard from '../components/ProductCard'
+import ListaCotizada from '../components/ListaCotizada'
 import { buscarPorFoto } from '../lib/foto'
 
-// Cotizar por foto: el cliente sube la foto, /api/foto la compara con el catálogo y aquí elige.
+// Cotizar por foto: el cliente sube su lista o una pieza, /api/foto la compara con el catálogo y aquí elige.
 const TITULO = {
   hay: (n) => `Lo tenemos: ${n}`,
   parecidos: (n) => `No tenemos ${n}, pero esto te puede servir`,
@@ -81,14 +82,14 @@ export default function PhotoQuote() {
   return (
     <section className="wrap pfoto">
       <h1>Cotiza por foto</h1>
-      <p className="pfoto__l">¿Tienes la pieza pero no sabes cómo se llama? Toma o sube una foto y la buscamos en nuestro catálogo.</p>
+      <p className="pfoto__l">Toma o sube una foto de tu lista de materiales y te armamos el carrito. También sirve la foto de una pieza que no sabes cómo se llama.</p>
       <form className="pfoto__caja" onSubmit={buscar}>
         <div className="pfoto__foto">
           <div className={`pfoto__drop ${foto || stream ? 'pfoto__drop--ok' : ''}`} onClick={() => { if (!vivo) galeria.current.click() }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); elegir(e.dataTransfer.files[0]) }}>
             {stream ? <video ref={video} autoPlay playsInline muted aria-label="Vista de tu cámara" />
               : vivo ? <><Icon name="camera" size={48} /><strong>Abriendo la cámara…</strong><span>Si el navegador pregunta, elige Permitir.</span></>
               : foto ? <img src={foto.url} alt="Tu foto" />
-              : <><Icon name="camera" size={48} /><strong>Muéstranos la pieza</strong><span>De cerca y con luz. Si tiene etiqueta o medida, que se lea.</span></>}
+              : <><Icon name="camera" size={48} /><strong>Muéstranos tu lista o la pieza</strong><span>De cerca y con luz. Que se lean las letras y las medidas.</span></>}
           </div>
           {/* capture abre la cámara directo en el celular; sin capture se elige de la galería */}
           <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={leer} />
@@ -105,14 +106,15 @@ export default function PhotoQuote() {
         </div>
         <div className="pfoto__datos">
           <label htmlFor="pf-nota">{res?.pregunta || '¿Algo que debamos saber? (opcional)'}</label>
-          <textarea id="pf-nota" rows="3" maxLength="300" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej.: es para tubo de media pulgada" />
-          <button className="btn btn--lg" disabled={!foto || cargando || !!vivo}>{cargando ? 'Buscando en el catálogo…' : res ? 'Buscar otra vez' : 'Buscar en el catálogo'}</button>
+          <textarea id="pf-nota" rows="3" maxLength="300" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej.: la tubería es para agua caliente" />
+          <button className="btn btn--lg" disabled={!foto || cargando || !!vivo}>{cargando ? 'Leyendo tu foto, espera unos segundos…' : res ? 'Buscar otra vez' : 'Buscar en el catálogo'}</button>
           <small>Tu foto se analiza con Gemini, de Google. La tienda no la guarda.</small>
           {error && <p className="aviso" role="alert">{error}</p>}
         </div>
       </form>
       {cargando && <div className="pcs pfoto__espera" role="status" aria-label="Buscando productos">{[1, 2, 3, 4].map((i) => <div className="sk" key={i} />)}</div>}
-      {res && (
+      {res?.estado === 'lista' && <ListaCotizada key={turno.current} res={res} foto={foto?.url} titulo={salida} />}
+      {res && res.estado !== 'lista' && (
         <div className="pfoto__res">
           <h2 ref={salida} tabIndex={-1}>{TITULO[res.estado](res.nombre || 'ese producto')}</h2>
           <p className="pfoto__l">{res.estado === 'no_claro' ? 'Prueba con otra foto, más cerca y con un solo producto.' : res.consejo || (res.estado === 'no_hay' ? 'Tampoco encontramos algo parecido en el catálogo.' : '')}</p>

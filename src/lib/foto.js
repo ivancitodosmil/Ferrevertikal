@@ -18,9 +18,10 @@ const base64 = (file) => new Promise((ok, no) => {
   r.readAsDataURL(file)
 })
 
-/** Envía la foto a /api/foto y devuelve { estado, nombre, iguales, alternativas, consejo, pregunta }. */
+/** Envía la foto a /api/foto y devuelve { estado, nombre, iguales, alternativas, consejo, pregunta }.
+ *  Si la foto es una lista escrita: { estado: 'lista', recortada, lineas: [{ texto, cantidad, opciones, aviso }] }. */
 export async function buscarPorFoto(original, nota = '') {
-  const file = await shrinkPhoto(original, 1280)
+  const file = await shrinkPhoto(original, 1600) // la letra de una lista necesita más detalle que una pieza
   let r, d
   try {
     r = await fetch('/api/foto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: await base64(file), mime: file.type, nota }) })

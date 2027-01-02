@@ -25,12 +25,13 @@ export function CartProvider({ children }) {
       // gone = el producto se ocultó o se quitó del catálogo después de agregarlo: se muestra pero no se cobra
       count: priced.reduce((n, i) => n + (i.gone ? 0 : i.qty), 0),
       total: round2(priced.reduce((n, i) => n + (i.gone ? 0 : i.line_total), 0)),
-      add: (p, qty = 1) => setItems((cur) => {
+      /** `pide` = renglón de la lista del cliente al que corresponde (cotizar por foto). */
+      add: (p, qty = 1, pide = '') => setItems((cur) => {
         const found = cur.find((i) => i.id === p.id)
-        if (found) return cur.map((i) => (i.id === p.id ? { ...i, qty: i.qty + qty } : i))
+        if (found) return cur.map((i) => (i.id === p.id ? { ...i, qty: i.qty + qty, pide: [i.pide, pide].filter(Boolean).join(', ') } : i))
         return [...cur, {
           id: p.id, name: p.name, sku: p.sku, unit: p.unit, price: p.price, final_price: p.final_price,
-          promotion_name: p.promotion_name || null, volume_tiers: p.volume_tiers || [], image: p.images?.[0]?.url, stock: Number(p.stock), qty,
+          promotion_name: p.promotion_name || null, volume_tiers: p.volume_tiers || [], image: p.images?.[0]?.url, stock: Number(p.stock), qty, pide,
         }]
       }),
       setQty: (id, qty) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, qty: Math.max(1, Math.floor(qty) || 1) } : i))),
