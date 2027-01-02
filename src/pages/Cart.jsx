@@ -18,7 +18,7 @@ export default function Cart() {
   const nav = useNavigate()
   const ivaPct = Number(payments.iva_pct ?? DEFAULT_IVA)
   const b = breakdown(total, ivaPct)
-  const cardEnabled = !!payments.enabled || isDemo // en demo se muestra una simulación del pago
+  const cardEnabled = !!payments.enabled // apagado: la tienda cobra al entregar. Solo se enciende desde Configuración
   const codEnabled = payments.cod_enabled ?? true   // "Pagar al recibir" (contraentrega)
   const [form, setForm] = useState({ customer_name: '', phone: '', email: '', delivery: 'entrega', address: '', notes: '' })
   const minDelivery = Number(payments.min_delivery) || 0
@@ -104,12 +104,12 @@ export default function Cart() {
 
   if (done) {
     const cod = done.channel === 'contraentrega'
-    const aviso = `Hola, acabo de hacer el pedido ${done.code} en la web para pagar al recibir. ¿Me confirman?`
+    const aviso = `Hola, acabo de hacer el pedido ${done.code} en la web. ¿Me confirman?`
     return (
       <section className="section"><div className="wrap"><div className="vacio">
         <h3>Pedido {done.code || ''} {cod ? 'registrado' : 'enviado'}</h3>
         <p className="muted">{cod
-          ? `${who} te llamará al ${done.phone} para confirmar stock, total y ${done.delivery === 'retiro' ? 'cuándo retirarlo en bodega' : 'la hora de entrega'}. Pagas al recibir tu pedido.`
+          ? `${who} te llamará al ${done.phone} para confirmar stock, total y ${done.delivery === 'retiro' ? 'cuándo retirarlo en bodega' : 'la hora de entrega'}. ${done.delivery === 'retiro' ? 'Pagas al retirarlo.' : 'Pagas al recibirlo.'}`
           : 'Envía el mensaje que se abrió en WhatsApp con el detalle de tu pedido. Te confirmamos stock, total y hora de entrega por ese mismo chat.'}</p>
         <div className="row">
           <a className="btn btn--wa" href={waLink(contact.whatsapp, cod ? aviso : whatsappMessage(done, ivaPct))} target="_blank" rel="noreferrer"><WhatsAppIcon /> {cod ? 'Avisar por WhatsApp' : 'Abrir WhatsApp de nuevo'}</a>
@@ -122,7 +122,7 @@ export default function Cart() {
   if (!items.length) return (
     <section className="section"><div className="wrap"><div className="vacio">
       <h3>Tu carrito está vacío</h3>
-      <p className="muted">Agrega productos desde el catálogo. Lo pides por WhatsApp, pagas al recibir o pagas en línea.</p>
+      <p className="muted">Agrega productos desde el catálogo. Haces tu pedido aquí o por WhatsApp y pagas al recibirlo.</p>
       <Link to="/catalogo" className="btn">Ir al catálogo</Link>
     </div></div></section>
   )
@@ -130,7 +130,7 @@ export default function Cart() {
   return (
     <section className="section--tight">
       <div className="wrap">
-        <div className="titulo"><div className="titulo__row"><h2>Tu carrito</h2><Link to="/catalogo" className="link">Seguir comprando</Link></div><p className="titulo__lead">Revisa cantidades y elige cómo pedir: por WhatsApp, pagando al recibir o en línea con tarjeta.</p></div>
+        <div className="titulo"><div className="titulo__row"><h2>Tu carrito</h2><Link to="/catalogo" className="link">Seguir comprando</Link></div><p className="titulo__lead">Revisa las cantidades y haz tu pedido por WhatsApp o dejándonos tus datos. Pagas al recibirlo.</p></div>
         <div className="cot">
           <div className="cot__lista">
             <div className="cot__cab"><span><b className="num">{items.length}</b> {items.length === 1 ? 'producto' : 'productos'}</span><button type="button" onClick={vaciar} disabled={!!busy}><Icon name="trash" size={18} /> Vaciar carrito</button></div>
@@ -162,7 +162,7 @@ export default function Cart() {
                 ))}
               </tbody>
             </table>
-            <p className="cot__nota">{ivaPct > 0 ? 'Precios con IVA incluido. ' : 'Precios finales. '}Los precios por volumen se aplican solos al llegar a la cantidad. Si un producto se agota antes de despachar, te avisamos y te devolvemos la diferencia.</p>
+            <p className="cot__nota">{ivaPct > 0 ? 'Precios con IVA incluido. ' : 'Precios finales. '}Los precios por volumen se aplican solos al llegar a la cantidad. Si un producto se agota, te avisamos antes de despachar.</p>
           </div>
 
           <div className="cot__resumen">
@@ -198,8 +198,8 @@ export default function Cart() {
                 {error && <p className="error">{error}</p>}
 
                 {codEnabled && (<>
-                  <button type="button" className="btn btn--lg" onClick={payOnDelivery} disabled={!!busy || b.total === 0}><Icon name="check" /> {busy === 'contraentrega' ? 'Registrando pedido…' : 'Pagar al recibir'}</button>
-                  <p className="cot__ayuda">Registramos tu pedido y {who} te llama para confirmarlo. Pagas cuando lo recibas{isEntrega ? ' en tu obra' : ' en bodega'}, en efectivo o por transferencia.</p>
+                  <button type="button" className="btn btn--lg" onClick={payOnDelivery} disabled={!!busy || b.total === 0}><Icon name="check" /> {busy === 'contraentrega' ? 'Registrando pedido…' : 'Hacer mi pedido'}</button>
+                  <p className="cot__ayuda">Registramos tu pedido y {who} te llama para confirmarlo y acordar la forma de pago. Pagas {isEntrega ? 'cuando lo recibas en tu obra' : 'cuando lo retires en la bodega'}.</p>
                 </>)}
 
                 {cardEnabled && isEntrega && (belowMin ? (

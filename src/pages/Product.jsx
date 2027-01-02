@@ -97,9 +97,9 @@ export default function Product() {
               <a className="btn btn--wa btn--block" href={`https://wa.me/${contact.whatsapp || ''}?text=${waText}`} target="_blank" rel="noreferrer">Pedir por WhatsApp</a>
               <div className="compra__nota">
                 <ul>
-                  <li><Icon name="check" size={16} /> Entrega en obra en Loja en 24 h</li>
-                  <li><Icon name="check" size={16} /> Paga con tarjeta o al recibir</li>
-                  <li><Icon name="check" size={16} /> Retiro en bodega sin costo</li>
+                  <li><Icon name="check" size={16} /> Entregamos en tu obra en Loja</li>
+                  <li><Icon name="check" size={16} /> Pagas al recibir tu pedido</li>
+                  <li><Icon name="check" size={16} /> También puedes retirarlo en nuestra bodega</li>
                 </ul>
               </div>
             </div>

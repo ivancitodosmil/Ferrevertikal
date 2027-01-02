@@ -184,7 +184,7 @@ function Marcas() {
   )
 }
 
-const PASOS = ['Entrega en obra en Loja en 24 h', 'Paga con tarjeta o al recibir', 'Retiro en bodega sin costo']
+const PASOS = ['Entregamos en tu obra en Loja', 'Pagas al recibir tu pedido', 'También puedes retirarlo en nuestra bodega']
 function Entrega({ contact }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
