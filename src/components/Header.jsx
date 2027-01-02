@@ -48,19 +48,20 @@ export default function Header() {
           {contact.address && <a className="drawer__dir" href={comoLlegar(contact)} target="_blank" rel="noreferrer"><Icon name="pin" size={20} /><span>{contact.address}</span></a>}
         </div>
       </header>
-      <CatBar contact={contact} />
+      <CatBar />
     </>
   )
 }
 
-/** Dirección corta con la ruta en Google Maps; el texto sale de Configuración, Contacto */
+/** Dirección con la ruta en Google Maps (en el celular solo la calle); el texto sale de Configuración, Contacto */
 export function Direccion({ contact = {}, className }) {
   if (!contact.address) return null
-  return <a className={className} href={comoLlegar(contact)} target="_blank" rel="noreferrer" title={`${contact.address}. Cómo llegar`}><Icon name="pin" size={18} />{contact.address.split(',')[0]}</a>
+  const [calle, ...resto] = contact.address.split(',')
+  return <a className={className} href={comoLlegar(contact)} target="_blank" rel="noreferrer" title={`${contact.address}. Cómo llegar`}><Icon name="pin" size={18} /><span>{calle}{resto.length > 0 && <span className="dir__x">,{resto.join(',')}</span>}</span></a>
 }
 
 /** Barra de categorías bajo el menú; la abierta queda siempre a la vista. */
-function CatBar({ contact }) {
+function CatBar() {
   const { data } = useAsync(listCategories, [])
   const { pathname } = useLocation()
   const ref = useRef(null)
@@ -70,11 +71,8 @@ function CatBar({ contact }) {
   }, [pathname, data])
   if (/^\/(carrito|pago)/.test(pathname)) return null
   return (
-    <div className="catbar">
-      <div className="wrap catbar__w">
-        <nav className="catbar__c" aria-label="Categorías" ref={ref}>{(data || []).map((c) => <NavLink key={c.id} to={`/catalogo/${c.slug}`}>{c.name}</NavLink>)}</nav>
-        <Direccion contact={contact} className="catbar__dir" />
-      </div>
-    </div>
+    <nav className="catbar" aria-label="Categorías">
+      <div className="wrap"><div className="catbar__c" ref={ref}>{(data || []).map((c) => <NavLink key={c.id} to={`/catalogo/${c.slug}`}>{c.name}</NavLink>)}</div></div>
+    </nav>
   )
 }
