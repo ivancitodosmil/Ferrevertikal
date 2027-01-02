@@ -48,20 +48,25 @@ async function preguntar(model, texto, foto, schema) {
 /** Pregunta a Gemini y devuelve el JSON pedido. Si un intento falla, o tarda más de `espera`, arranca el siguiente y gana el primero que responda. */
 function gemini(texto, foto, schema, espera = 5000) {
   const modelos = (env('GEMINI_MODEL') || 'gemini-3.5-flash-lite,gemini-3.5-flash-lite,gemini-3.6-flash,gemini-helium').split(',').map((m) => m.trim())
+  modelos.push(...modelos) // segunda vuelta: la saturación de Google suele durar segundos
+  const inicio = Date.now()
   return new Promise((ok, no) => {
-    let sig = 0, activos = 0, fin = false, reloj
+    let sig = 0, activos = 0, fin = false, reloj, ultimo
     const lanzar = () => {
       clearTimeout(reloj)
-      if (fin || sig >= modelos.length) return
+      if (fin) return
+      if (Date.now() - inicio > 18_000) sig = modelos.length // Vercel corta a los 60 s: no empezar intentos tardíos
+      if (sig >= modelos.length) { if (!activos) { fin = true; no(ultimo) } return }
       const model = modelos[sig++]
       activos++
       if (sig < modelos.length) reloj = setTimeout(lanzar, espera)
       preguntar(model, texto, foto, schema).then((r) => { fin = true; clearTimeout(reloj); ok(r) }, (e) => {
         activos--
+        ultimo = e
         if (fin) return
         console.warn('[foto]', e.message)
         if (e.status === 401 || e.status === 403) sig = modelos.length // clave inválida: otro modelo no lo arregla
-        if (sig < modelos.length) lanzar()
+        if (sig < modelos.length) { clearTimeout(reloj); reloj = setTimeout(lanzar, Math.min(300 * sig, 2000)) }
         else if (!activos) { fin = true; clearTimeout(reloj); no(e) }
       })
     }
