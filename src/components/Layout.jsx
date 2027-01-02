@@ -38,6 +38,7 @@ function WhatsAppFlotante({ numero }) {
   return (
     <a className="wa" href={waLink(numero, texto)} target="_blank" rel="noreferrer" aria-label="Escribir por WhatsApp">
       <WhatsAppIcon />
+      {!['/', '/cotizar-foto'].includes(pathname) && <span className="wa__t" aria-hidden="true">¿Te ayudamos?</span>}
     </a>
   )
 }

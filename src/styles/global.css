@@ -700,7 +700,7 @@ a.ccard:hover { transform: translateY(-3px); box-shadow: var(--sombra); border-c
   .cartbar strong { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; }
   .cartbar svg { stroke: currentColor; fill: none; stroke-width: 2; flex: none; }
   @keyframes barra { from { transform: translateY(120%); } }
-  body:has(.cartbar) .wa, body:has(.cartbar) .toast { bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 66px); }
+  body:has(.cartbar) .toast { bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 66px); }
   body:has(.cartbar) { padding-bottom: 78px; }
 }
 @media (max-width: 860px) {

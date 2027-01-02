@@ -18,6 +18,8 @@ export default function PhotoQuote() {
   const [estado, setEstado] = useState({}) // { cargando } | { error } | { res }
   const turno = useRef(0)
   const salida = useRef(null)
+  const camara = useRef(null)
+  const galeria = useRef(null)
   useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.url) }, [foto])
   useEffect(() => { if (estado.res) salida.current?.focus() }, [estado.res])
 
@@ -27,6 +29,7 @@ export default function PhotoQuote() {
     if (!file.type.startsWith('image/')) return setEstado({ error: 'Ese archivo no es una foto.' })
     setFoto({ file, url: URL.createObjectURL(file) }); setNota(''); setEstado({})
   }
+  const leer = (e) => { elegir(e.target.files[0]); e.target.value = '' }
   const buscar = async (e) => {
     e.preventDefault()
     const n = ++turno.current
@@ -39,13 +42,21 @@ export default function PhotoQuote() {
   return (
     <section className="wrap pfoto">
       <h1>Cotiza por foto</h1>
-      <p className="pfoto__l">¿Tienes la pieza pero no sabes cómo se llama? Sube una foto y la buscamos en nuestro catálogo.</p>
+      <p className="pfoto__l">¿Tienes la pieza pero no sabes cómo se llama? Toma o sube una foto y la buscamos en nuestro catálogo.</p>
       <form className="pfoto__caja" onSubmit={buscar}>
-        <label className={`pfoto__drop ${foto ? 'pfoto__drop--ok' : ''}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); elegir(e.dataTransfer.files[0]) }}>
-          <input type="file" accept="image/*" className="pfoto__in" onChange={(e) => { elegir(e.target.files[0]); e.target.value = '' }} />
-          {foto ? <><img src={foto.url} alt="Tu foto" /><span className="pfoto__otra"><Icon name="camera" size={18} /> Cambiar foto</span></>
-            : <><Icon name="camera" size={48} /><strong>Sube o toma una foto</strong><span>De cerca y con luz. Si tiene etiqueta o medida, que se lea.</span></>}
-        </label>
+        <div className="pfoto__foto">
+          <div className={`pfoto__drop ${foto ? 'pfoto__drop--ok' : ''}`} onClick={() => galeria.current.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); elegir(e.dataTransfer.files[0]) }}>
+            {foto ? <img src={foto.url} alt="Tu foto" />
+              : <><Icon name="camera" size={48} /><strong>Muéstranos la pieza</strong><span>De cerca y con luz. Si tiene etiqueta o medida, que se lea.</span></>}
+          </div>
+          {/* capture abre la cámara directo en el celular; sin capture se elige de la galería */}
+          <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={leer} />
+          <input ref={galeria} type="file" accept="image/*" hidden onChange={leer} />
+          <div className="pfoto__btns">
+            <button type="button" className="pfoto__b pfoto__b--cam" onClick={() => camara.current.click()}><Icon name="camera" size={22} /> {foto ? 'Tomar otra' : 'Tomar foto'}</button>
+            <button type="button" className="pfoto__b" onClick={() => galeria.current.click()}><Icon name="imagen" size={22} /> {foto ? 'Subir otra' : 'Subir foto'}</button>
+          </div>
+        </div>
         <div className="pfoto__datos">
           <label htmlFor="pf-nota">{res?.pregunta || '¿Algo que debamos saber? (opcional)'}</label>
           <textarea id="pf-nota" rows="3" maxLength="300" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej.: es para tubo de media pulgada" />

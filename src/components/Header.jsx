@@ -5,7 +5,7 @@ import { listCategories } from '../services/catalog'
 import { useCart } from '../hooks/useCart'
 import SearchBox from './SearchBox'
 import { useSettings } from './Layout'
-import { waLink } from '../lib/orders'
+import { comoLlegar, waLink } from '../lib/orders'
 import Icon, { WhatsAppIcon } from './Icons'
 import { useTheme } from '../hooks/useTheme'
 
@@ -20,6 +20,14 @@ export default function Header() {
   const { isDark, toggle } = useTheme()
   return (
     <>
+      {/* La dirección sale de Configuración → Contacto; un toque abre la ruta en Google Maps */}
+      <div className="dirbar">
+        {contact.address && (
+          <a className="wrap" href={comoLlegar(contact)} target="_blank" rel="noreferrer">
+            <Icon name="pin" size={18} /><span>{contact.address}</span><b>Cómo llegar</b>
+          </a>
+        )}
+      </div>
       <header className="header">
         <div className="wrap">
           <Link to="/" className="header__logo" aria-label="Ferre Vertikal G&L, inicio">
