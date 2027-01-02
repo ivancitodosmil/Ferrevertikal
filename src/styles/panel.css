@@ -6,9 +6,9 @@
 .admin__nav a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 10px; font-weight: 600; }
 .admin__nav a svg { flex: none; }
 .admin__nav a:hover { background: #353940; }
-.admin__nav a.active { background: #f26a1b; color: #1b1d21; }
-.admin__num { margin-left: auto; min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #f26a1b; color: #1b1d21; font-size: 0.8rem; text-align: center; }
-.admin__nav a.active .admin__num { background: #1b1d21; color: #fff; }
+.admin__nav a.active { background: #f26a1b; color: #08090a; }
+.admin__num { margin-left: auto; min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #f26a1b; color: #08090a; font-size: 0.8rem; text-align: center; }
+.admin__nav a.active .admin__num { background: #08090a; color: #fff; }
 .admin__nav a.admin__tienda { color: #ffb37f; margin-top: 8px; }
 .admin__user small { display: block; color: #a3a9b3; }
 .admin__salir { justify-self: start; min-height: 44px; color: #d7d9dc; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -28,7 +28,7 @@
 .ini__pedidos a:hover { background: var(--superficie-2); }
 .ini__pedidos span { grid-row: 2; color: var(--acero); font-size: 0.88rem; }
 .ini__pedidos b { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 1.1rem; }
-.ini__alerta { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap; padding: 20px; border-radius: var(--radius); background: #f26a1b; color: #1b1d21; }
+.ini__alerta { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap; padding: 20px; border-radius: var(--radius); background: #f26a1b; color: #08090a; }
 .ini__alerta p { margin: 4px 0 0; }
 .ini__accesos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 .ini__accesos a { display: grid; gap: 4px; align-content: start; padding: 18px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radius); transition: border-color 0.15s; }
@@ -42,7 +42,7 @@
 .filtros button { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--linea); background: var(--superficie); font-weight: 600; font-size: 0.92rem; }
 .filtros button:hover { border-color: var(--tinta); }
 .filtros button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--superficie); }
-.filtros b { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #f26a1b; color: #1b1d21; font-size: 0.82rem; }
+.filtros b { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #f26a1b; color: #08090a; font-size: 0.82rem; }
 .ped__total { font-size: 1.5rem; }
 .ped__acc { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .ped__estado { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--acero); font-size: 0.86rem; }
@@ -78,7 +78,7 @@
 .gan__nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; }
 .gan__mal { color: var(--alerta); font-weight: 700; }
 .gan__ultimo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--acero); }
-.gan__barra { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; border-radius: 16px; background: #1b1d21; color: #fff; box-shadow: var(--sombra); }
+.gan__barra { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; border-radius: 16px; background: #08090a; color: #fff; box-shadow: var(--sombra); }
 .gan__barra span { display: grid; margin-right: auto; }
 .gan__barra small { color: #c3c7cd; }
 
