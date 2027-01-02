@@ -99,7 +99,7 @@ Para dar permisos a otra persona: que se registre (o créala en Authentication) 
     *Cajita de Pagos* de PayPhone (Visa, Mastercard, Diners, saldo PayPhone). Hay un **pedido mínimo**
     configurable en Panel → Configuración (`payments.min_delivery`, 50 USD por defecto, 0 = sin mínimo);
     por debajo solo se ofrece WhatsApp.
-- Los pedidos y los mensajes del formulario de contacto se gestionan en **Panel → Pedidos**
+- Los mensajes del formulario de contacto llegan por correo (`api/contacto.js`). Los pedidos se gestionan en **Panel → Pedidos**
   (estados: nuevo, pendiente de pago, pagado, pago por verificar, en preparación, entregado, cancelado).
 - Sin credenciales de PayPhone el botón "Pagar con tarjeta" no se muestra (en modo demo aparece una simulación).
 

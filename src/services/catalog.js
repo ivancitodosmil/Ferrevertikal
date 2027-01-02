@@ -219,9 +219,9 @@ export async function confirmPayment(code, payphoneId) {
 }
 
 // ---------- Mensajes del formulario de contacto ----------
+/** Llega por correo a los jefes (api/contacto.js). Si falla, lanza el motivo para mostrarlo. */
 export async function sendMessage(msg) {
-  if (!supabase) { seed.messages.unshift({ ...msg, id: String(Date.now()), status: 'nuevo', created_at: new Date().toISOString() }); return true }
-  const { error } = await supabase.from('messages').insert(msg)
-  if (error) throw error
-  return true
+  const r = await fetch('/api/contacto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg) }).catch(() => null)
+  const d = await r?.json().catch(() => null)
+  if (!r?.ok || !d?.ok) throw new Error(d?.error || 'No se pudo enviar. Revisa tu conexión o escríbenos por WhatsApp.')
 }

@@ -16,7 +16,6 @@ const demo = {
   promotions: [...seed.promotions],
   settings: JSON.parse(JSON.stringify(seed.settings)),
   orders: seed.orders,
-  messages: seed.messages,
 }
 const uid = () => Math.random().toString(36).slice(2, 10)
 
@@ -269,19 +268,6 @@ export async function countPendingOrders() {
 export async function setOrderStatus(id, status) {
   if (!supabase) { const o = demo.orders.find((x) => x.id === id); if (o) o.status = status; return }
   const { error } = await supabase.from('orders').update({ status }).eq('id', id)
-  if (error) throw error
-}
-
-// ----- Mensajes de contacto -----
-export async function adminListMessages() {
-  if (!supabase) return demo.messages
-  const { data, error } = await supabase.from('messages').select('*').order('created_at', { ascending: false })
-  if (error) throw error
-  return data
-}
-export async function setMessageStatus(id, status) {
-  if (!supabase) { const m = demo.messages.find((x) => x.id === id); if (m) m.status = status; return }
-  const { error } = await supabase.from('messages').update({ status }).eq('id', id)
   if (error) throw error
 }
 

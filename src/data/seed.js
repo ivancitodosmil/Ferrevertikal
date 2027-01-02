@@ -61,4 +61,3 @@ export const orders = [
     subtotal: 323.06, tax: 48.46, total: 371.52, payment: null, created_at: new Date(Date.now() - 12e5).toISOString() },
 ]
 
-export const messages = []

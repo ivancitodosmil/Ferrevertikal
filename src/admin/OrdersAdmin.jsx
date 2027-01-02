@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAsync } from '../hooks/useAsync'
-import { adminListOrders, setOrderStatus, adminListMessages, setMessageStatus } from '../services/admin'
+import { adminListOrders, setOrderStatus } from '../services/admin'
 import { money } from '../lib/pricing'
 import { ORDER_STATUS, PENDING, DELIVERY, CHANNEL, mapsLink } from '../lib/orders'
 import { useToast } from '../components/Toast'
@@ -9,7 +9,7 @@ import { WhatsAppIcon } from '../components/Icons'
 const CHIP = { nuevo: 'chip--naranja', pendiente_pago: '', pagado: 'chip--ok', pago_por_verificar: 'chip--naranja', pago_fallido: 'chip--no', en_preparacion: 'chip--naranja', entregado: 'chip--ok', cancelado: 'chip--no' }
 const FILTERS = [
   ['atender', 'Por atender', PENDING], ['despachados', 'Despachados', ['entregado']],
-  ['cancelados', 'Cancelados', ['cancelado', 'pago_fallido']], ['todos', 'Todos', null], ['mensajes', 'Mensajes', null],
+  ['cancelados', 'Cancelados', ['cancelado', 'pago_fallido']], ['todos', 'Todos', null],
 ]
 // Regla del negocio: se le escribe al cliente y, si confirma, el pedido pasa a despachado (en la base: entregado)
 const NEXT = {
@@ -20,7 +20,6 @@ const wa = (phone) => { const d = String(phone || '').replace(/\D/g, '').replace
 
 export default function OrdersAdmin() {
   const orders = useAsync(adminListOrders, [])
-  const msgs = useAsync(adminListMessages, [])
   const toast = useToast()
   const [filter, setFilter] = useState('atender')
   const [err, setErr] = useState(null)
@@ -34,7 +33,7 @@ export default function OrdersAdmin() {
 
   const states = FILTERS.find(([k]) => k === filter)[2]
   const list = (orders.data || []).filter((o) => !states || states.includes(o.status))
-  const count = (k, st) => (k === 'mensajes' ? (msgs.data || []).filter((m) => m.status === 'nuevo').length : st ? (orders.data || []).filter((o) => st.includes(o.status)).length : null)
+  const count = (st) => (st ? (orders.data || []).filter((o) => st.includes(o.status)).length : null)
   const move = async (o, status, undoable = true) => {
     const before = o.status
     setErr(null)
@@ -48,25 +47,10 @@ export default function OrdersAdmin() {
     <>
       <div className="admin__head"><h1>Pedidos</h1></div>
       <div className="filtros" role="group" aria-label="Filtrar pedidos">
-        {FILTERS.map(([k, l, st]) => { const n = count(k, st); return <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}{n > 0 && <b>{n}</b>}</button> })}
+        {FILTERS.map(([k, l, st]) => { const n = count(st); return <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}{n > 0 && <b>{n}</b>}</button> })}
       </div>
       {(err || orders.error) && <p className="error">{err || `No se pudieron cargar los pedidos: ${orders.error.message}`}</p>}
-      {filter === 'mensajes' && (
-        <div style={{ display: 'grid', gap: 14 }}>
-          {(msgs.data || []).map((m) => (
-            <div className="panel" key={m.id}>
-              <div className="admin__head" style={{ marginBottom: 0 }}>
-                <div><strong>{m.customer_name}</strong>, {m.phone}{m.email && `, ${m.email}`} <span className={`chip ${m.status === 'nuevo' ? 'chip--naranja' : 'chip--ok'}`}>{m.status === 'nuevo' ? 'Nuevo' : 'Atendido'}</span><br /><small className="muted">{new Date(m.created_at).toLocaleString('es-EC')}</small></div>
-                <button className="btn btn--sm btn--outline" onClick={async () => { await setMessageStatus(m.id, m.status === 'nuevo' ? 'atendido' : 'nuevo'); msgs.reload() }}>{m.status === 'nuevo' ? 'Marcar atendido' : 'Marcar nuevo'}</button>
-              </div>
-              <p>{m.message}</p>
-              <a className="btn btn--sm" style={{ justifySelf: 'start' }} href={`https://wa.me/${String(m.phone).replace(/\D/g, '').replace(/^0/, '593')}`} target="_blank" rel="noreferrer">Responder por WhatsApp</a>
-            </div>
-          ))}
-          {msgs.data && msgs.data.length === 0 && <p className="estado">Aún no llegan mensajes desde la web.</p>}
-        </div>
-      )}
-      {filter !== 'mensajes' && <div style={{ display: 'grid', gap: 14 }}>
+      <div style={{ display: 'grid', gap: 14 }}>
         {list.map((o) => (
           <div className="panel" key={o.id}>
             <div className="admin__head" style={{ marginBottom: 0 }}>
@@ -103,7 +87,7 @@ export default function OrdersAdmin() {
           </div>
         ))}
         {orders.data && list.length === 0 && <p className="estado">{filter === 'atender' ? 'Todo al día: no hay pedidos por atender.' : 'No hay pedidos en esta lista.'}</p>}
-      </div>}
+      </div>
     </>
   )
 }
